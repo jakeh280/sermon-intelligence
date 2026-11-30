@@ -1,19 +1,9 @@
-type BoundedBodyResult =
-  | { ok: true; text: string }
-  | { ok: false; reason: "too-large" };
+type OversizedBody = { ok: false; reason: "too-large" };
+type BoundedBodyResult = { ok: true; text: string } | OversizedBody;
 
 /**
- * Reads a request body up to `maxBytes`, refusing before the rest of it is
- * ever buffered or decoded, rather than after.
- *
- * `await req.json()` fully reads, decodes, and JSON-parses the entire body
- * before any application code gets a chance to look at its size - so a
- * request large enough to matter pays that full cost regardless of what
- * happens next. This checks the declared
- * Content-Length first (a lying or absent header just skips straight to the
- * stream), then reads the stream chunk by chunk, cancelling it and bailing
- * out the moment the running total crosses `maxBytes` instead of waiting for
- * a `done` that may never come at a bounded size.
+ * Check both the declared length and the bytes read. Cancel the stream as
+ * soon as it crosses the cap, before buffering or decoding the rest.
  */
 export async function readBoundedBody(
   body: ReadableStream<Uint8Array> | null,
@@ -55,4 +45,16 @@ export async function readBoundedBody(
   }
 
   return { ok: true, text: new TextDecoder().decode(combined) };
+}
+
+export async function readBoundedJson(
+  request: Request,
+  maxBytes: number,
+): Promise<{ ok: true; value: unknown } | OversizedBody> {
+  const body = await readBoundedBody(request.body, request.headers.get("content-length"), maxBytes);
+  return body.ok ? { ok: true, value: JSON.parse(body.text) } : body;
+}
+
+export function requestMediaType(request: Request): string | undefined {
+  return request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
 }

@@ -13,7 +13,8 @@ sermon-intelligence/
 │   ├── opengraph-image.tsx   # Generated social sharing image
 │   └── api/
 │       └── chat/
-│           └── route.ts      # Server endpoint, Gemini API streaming
+│           ├── request.ts    # JSON validation, transcript normalization, clip bounds
+│           └── route.ts      # Admission and Gemini API streaming
 ├── components/
 │   ├── ClipRangeSlider.tsx   # Two-thumb clip duration slider
 │   ├── Faq.tsx               # FAQ section below the tool
@@ -30,7 +31,7 @@ sermon-intelligence/
 │   ├── TranscriptForm.tsx    # Upload, paste, clip range, and Generate
 │   └── SiteFooter.tsx        # Footer links and the Privacy button
 ├── lib/
-│   ├── boundedBody.ts        # Reads a request body without exceeding a byte cap
+│   ├── boundedBody.ts        # Bounded stream and JSON reads, media type parsing
 │   ├── chatStream.ts        # Browser request, stall timer, and response decoding
 │   ├── clipParsing.ts       # Clip options and fields
 │   ├── clipRange.ts          # Clip range constants, snapping, and labels
@@ -101,7 +102,7 @@ If app loads then returns to homepage with no errors:
 
 ### Streaming Not Working
 - Check DevTools Network tab for `/api/chat` request
-- Verify response `Content-Type` is `text/event-stream`
+- Verify response `Content-Type` is `text/plain; charset=utf-8`
 - Ensure `result.toTextStreamResponse()` is used (not `.text()`)
 
 ### Clip Parsing Broken
