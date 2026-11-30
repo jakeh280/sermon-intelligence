@@ -244,6 +244,29 @@ test("short form WebVTT timestamps without hours are placed correctly", () => {
   );
 });
 
+test("caption normalization pads short hours and preserves three-digit hours", () => {
+  const input = [
+    "1:02:03.500 --> 1:02:07.000",
+    "  Synthetic first caption.  ",
+    "",
+    "123:04:05.500 --> 123:04:09.000",
+    "Synthetic second caption.",
+  ].join("\r\n");
+  assert.equal(
+    normalizeTranscript(input),
+    "[01:02:03:00]\n  Synthetic first caption.  \n\n[123:04:05:00]\nSynthetic second caption.",
+  );
+});
+
+test("editor ranges take precedence over caption cues in mixed transcripts", () => {
+  const caption = "1\n00:00:01,000 --> 00:00:03,000\nSynthetic caption.";
+  const input = `${caption}\n\n[00:00:04:01 - 00:00:05:02]\nSynthetic editor export.`;
+  assert.equal(
+    normalizeTranscript(input),
+    `${caption}\n\n[00:00:04:01]\nSynthetic editor export.`,
+  );
+});
+
 test("caption files this cannot account for pass through untouched", () => {
   const cueIdentifier = `WEBVTT
 
@@ -271,7 +294,7 @@ Synthetic second caption.`;
 00:00:01,000 --> 00:00:03,000
 Synthetic caption text.`;
 
-  for (const input of [cueIdentifier, noBlankLines, emptyCue, strayProse]) {
+  for (const input of [cueIdentifier, noBlankLines, emptyCue, strayProse.replaceAll("\n", "\r\n")]) {
     assert.equal(normalizeTranscript(input), input);
   }
 });

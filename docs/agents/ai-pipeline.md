@@ -45,8 +45,9 @@ export const ACCEPTED_EXTENSIONS = [".txt", ".srt", ".vtt"] as const;
 
 ### Transcript Normalization
 
-`lib/transcript.ts` rewrites timestamped exports into the `[hh:mm:ss:ff]` tags
-`buildSystemPrompt()` documents, before the text reaches the model.
+`lib/transcript.ts` rewrites editor ranges into the `[hh:mm:ss:ff]` tags
+`buildSystemPrompt()` documents and delegates SRT and WebVTT cues to
+`lib/captionTranscript.ts`.
 
 - **Premiere ranges** (`hh:mm:ss:ff - hh:mm:ss:ff`), including drop frame
   semicolons and millisecond variants. `Unknown` speaker labels are dropped;
