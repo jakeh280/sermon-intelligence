@@ -1,7 +1,9 @@
 // SRT uses commas before milliseconds. WebVTT uses dots, permits omitted
 // hours, and can include cue settings after the end time.
 const CUE_TIMESTAMP = String.raw`(?:\d{1,3}:)?\d{2}:\d{2}[.,]\d{3}`;
-const CUE_TIMING = new RegExp(`^(${CUE_TIMESTAMP})\\s+-->\\s+${CUE_TIMESTAMP}(?:\\s+.*)?$`);
+// Timing lines are trimmed. Requiring settings to start at the first nonspace
+// gives the separator and settings a single boundary, keeping matching linear.
+const CUE_TIMING = new RegExp(`^(${CUE_TIMESTAMP})\\s+-->\\s+${CUE_TIMESTAMP}(?:\\s+\\S.*)?$`);
 const CUE_INDEX = /^\d{1,6}$/;
 const VTT_METADATA = /^(?:WEBVTT|NOTE|STYLE|REGION)\b/;
 
