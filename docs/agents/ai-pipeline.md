@@ -20,7 +20,7 @@ in `app/api/chat/route.ts` from the normalized transcript. When false (no
 `[hh:mm:ss:ff]` tag anywhere, e.g. a transcription export with no per-segment
 timing), the prompt switches to rules that forbid inventing a time: chapters
 lose their `mm:ss` prefix and clips report `Timestamps`/`Duration` as "Not
-available" instead of a fabricated value. `app/page.tsx` also checks this
+available" instead of a fabricated value. `components/TranscriptForm.tsx` also checks this
 client side and shows a warning before the user generates, so they find out
 before spending a request rather than after.
 
@@ -64,7 +64,7 @@ export const ACCEPTED_EXTENSIONS = [".txt", ".srt", ".vtt"] as const;
 - Milliseconds map to `:00` frames rather than guessing a frame rate, which is
   safe only because the prompt tells the model to ignore the frames component.
 - Multiline cues are copied line by line so large cues reach the normal transcript length check.
-- Normalizing is idempotent. Both `app/page.tsx` and the API route call it.
+- Normalizing is idempotent. Both `components/TranscriptForm.tsx` and the API route call it.
 
 ### Clip Range Slider
 

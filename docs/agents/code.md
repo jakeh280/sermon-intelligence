@@ -5,7 +5,7 @@
 ```
 sermon-intelligence/
 ├── app/
-│   ├── page.tsx              # Main UI: input, generation state, output layout
+│   ├── page.tsx              # Coordinates input, generation, and history
 │   ├── layout.tsx            # RootLayout, metadata
 │   ├── globals.css           # Tailwind imports, CSS variables
 │   ├── error.tsx             # Friendly route error recovery
@@ -23,9 +23,13 @@ sermon-intelligence/
 │   ├── ModalFrame.tsx        # Dialog shell: focus trap, Escape, scroll lock
 │   ├── OutputCards.tsx       # Bento grid and the section, titles, clips cards
 │   ├── PrivacyDialog.tsx     # Privacy panel content
+│   ├── SermonHeader.tsx      # Intro, demo toggle, and History button
+│   ├── SermonResults.tsx     # Result actions, notices, and cards
+│   ├── TranscriptForm.tsx    # Upload, paste, clip range, and Generate
 │   └── SiteFooter.tsx        # Footer links and the Privacy button
 ├── lib/
 │   ├── boundedBody.ts        # Reads a request body without exceeding a byte cap
+│   ├── chatStream.ts        # Browser request, stall timer, and response decoding
 │   ├── clipRange.ts          # Clip range constants, snapping, and labels
 │   ├── demoContent.ts        # Frozen, attributed output for the "View Demo" button
 │   ├── history.ts            # Safe browser history decoding
@@ -118,7 +122,7 @@ If app loads then returns to homepage with no errors:
 
 ### Add a New Input Format
 1. Update `ACCEPTED_EXTENSIONS` in `lib/transcriptInput.ts`
-2. Update the supported formats hint in `app/page.tsx` (the file picker's `accept` attribute is derived from `ACCEPTED_EXTENSIONS`)
+2. Update the supported formats hint in `components/TranscriptForm.tsx` (the file picker's `accept` attribute is derived from `ACCEPTED_EXTENSIONS`)
 3. Add normalization to `lib/transcript.ts`, keeping it all or nothing
 4. Cover it in `tests/transcriptFormats.test.ts` with synthetic fixtures only
 

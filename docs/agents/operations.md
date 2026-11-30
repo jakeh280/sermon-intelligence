@@ -172,7 +172,7 @@ rate limit slot is spent, and the content can't drift between visits.
 
 Used with permission (Jake works at the church). `DEMO_ATTRIBUTION` names the
 speaker and church and links to the church's site; that attribution renders
-in a clearly labeled banner (`app/page.tsx`, `isDemo` state) whenever the demo
+in a clearly labeled banner (`components/SermonResults.tsx`) whenever the demo
 is showing, and "Try Your Own Transcript" resets back to the normal input
 flow. `tests/demoContent.test.ts` guards the frozen asset against a careless
 hand edit: it must still parse into exactly the four canonical sections and
