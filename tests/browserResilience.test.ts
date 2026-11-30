@@ -6,6 +6,7 @@ import {
   clearStoredHistory,
   createHistoryId,
   HISTORY_KEY,
+  historyStorage,
   readHistory,
   writeHistory,
   type HistoryStorage,
@@ -63,6 +64,22 @@ test("history survives storage being unavailable entirely", () => {
   assert.doesNotThrow(() => clearStoredHistory(null));
 });
 
+test("history handles a browser that throws when localStorage is accessed", (t) => {
+  const original = Object.getOwnPropertyDescriptor(globalThis, "window");
+  const getStorage = t.mock.fn(() => { throw new DOMException("Blocked", "SecurityError"); });
+  Object.defineProperty(globalThis, "window", {
+    configurable: true,
+    value: { get localStorage() { return getStorage(); } },
+  });
+  t.after(() => {
+    if (original) Object.defineProperty(globalThis, "window", original);
+    else Reflect.deleteProperty(globalThis, "window");
+  });
+
+  assert.equal(historyStorage(), null);
+  assert.equal(getStorage.mock.callCount(), 1);
+});
+
 test("history survives a storage that throws on read", () => {
   const hostile: HistoryStorage = {
     getItem() {
@@ -91,17 +108,15 @@ test("writes are capped at ten entries", () => {
 });
 
 test("a quota failure drops the oldest entries instead of throwing", () => {
-  const storage = fakeStorage();
   const three = [item("newest"), item("middle"), item("oldest")];
-  const roomForTwo = JSON.stringify(three.slice(0, 2)).length;
+  const expected = three.slice(0, 2);
+  const roomForTwo = JSON.stringify(expected).length;
 
   const capped = fakeStorage({ maxLength: roomForTwo });
   const saved = writeHistory(capped, three);
 
-  assert.equal(saved.length, 2);
-  assert.equal(saved[0]?.id, "newest");
-  assert.deepEqual(readHistory(capped), saved);
-  assert.deepEqual(readHistory(storage), []);
+  assert.deepEqual(saved, expected);
+  assert.deepEqual(readHistory(capped), expected);
 });
 
 test("a storage that refuses every write reports an empty history", () => {
@@ -176,6 +191,16 @@ test("clearing removes the stored entry", () => {
   assert.equal(storage.getItem(HISTORY_KEY), null);
 });
 
+test("clearing history survives storage denying removal", (t) => {
+  const storage = fakeStorage();
+  const remove = t.mock.method(storage, "removeItem", () => {
+    throw new DOMException("Blocked", "SecurityError");
+  });
+
+  assert.doesNotThrow(() => clearStoredHistory(storage));
+  assert.deepEqual(remove.mock.calls.map(({ arguments: args }) => args), [[HISTORY_KEY]]);
+});
+
 test("request failures are described in words a user can act on", () => {
   assert.equal(describeRequestFailure(new StalledResponseError()), STALL_MESSAGE);
 
@@ -201,6 +226,7 @@ test("accepted uploads are limited by extension and size", () => {
   assert.equal(describeFileProblem({ name: "sermon.srt", size: 1000 }), null);
   assert.equal(describeFileProblem({ name: "sermon.vtt", size: 1000 }), null);
   assert.equal(describeFileProblem({ name: "SERMON.TXT", size: 1000 }), null);
+  assert.equal(describeFileProblem({ name: "sermon.vtt", size: MAX_TRANSCRIPT_BYTES }), null);
 
   assert.match(
     describeFileProblem({ name: "sermon.docx", size: 1000 }) ?? "",
@@ -249,7 +275,7 @@ test("caption files are measured after normalization, as the route measures them
 });
 
 test("uploads are decoded according to their byte order mark", () => {
-  const text = "Synthetic transcript line.";
+  const text = "Synthetic transcript. Café, שלום, 🎵";
 
   const utf8 = new TextEncoder().encode(text);
   assert.equal(decodeTranscriptBytes(utf8), text);
