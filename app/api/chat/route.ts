@@ -1,6 +1,6 @@
 import { createGoogleGenerativeAI } from "@ai-sdk/google";
 import { streamText } from "ai";
-import { protectAiStreamErrors, sanitizeAiError } from "@/lib/aiErrorLog";
+import { logAiError, protectAiStreamErrors } from "@/lib/aiErrorLog";
 import { sharedRateLimit } from "@/lib/sharedRateLimit";
 import { getClientIp } from "@/lib/proxyRateLimit";
 import { rateLimitMessage } from "@/lib/rateLimitMessage";
@@ -20,11 +20,12 @@ export async function POST(req: Request) {
   const input = await readChatRequest(req);
   if (input instanceof Response) return input;
   const { text, clips } = input;
+  const requestId = crypto.randomUUID();
 
   // Without this the request reaches the provider, fails after the stream has
   // already returned 200, and the user sees an empty result with no reason.
   if (!process.env.GOOGLE_GENERATIVE_AI_API_KEY) {
-    console.error({ event: "AI_ROUTE_ERROR", errorName: "ConfigurationError", statusCode: 503 });
+    logAiError(requestId, "configuration", { name: "ConfigurationError", statusCode: 503 });
     return jsonError(
       503,
       "The analysis service is not configured right now. Please try again later.",
@@ -56,15 +57,17 @@ export async function POST(req: Request) {
       // A client disconnect cancels the provider request.
       abortSignal: req.signal,
       maxOutputTokens: 16000,
+      // SDK telemetry integrations can receive raw provider errors and content.
+      telemetry: { isEnabled: false },
       // Lazy stream failures surface after the response headers are sent.
       onError: ({ error }) => {
-        console.error(sanitizeAiError(error));
+        logAiError(requestId, "provider", error);
       },
     });
 
-    return protectAiStreamErrors(result.toTextStreamResponse());
+    return protectAiStreamErrors(result.toTextStreamResponse(), requestId);
   } catch (err) {
-    console.error(sanitizeAiError(err));
+    logAiError(requestId, "setup", err);
     return jsonError(
       500,
       "The analysis failed on our end. Please try again in a minute.",

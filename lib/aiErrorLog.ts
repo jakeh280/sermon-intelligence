@@ -1,5 +1,6 @@
 const errorNames = new Set([
   "AbortError",
+  "ConfigurationError",
   "Error",
   "SyntaxError",
   "TimeoutError",
@@ -78,7 +79,19 @@ export function sanitizeAiError(error: unknown) {
   return log;
 }
 
-export function protectAiStreamErrors(response: Response): Response {
+const failureMessages = {
+  configuration: "AI service is not configured",
+  setup: "AI request setup failed",
+  provider: "AI provider request failed",
+  stream: "AI response stream failed",
+  cancellation: "AI response stream cancellation failed",
+};
+
+export function logAiError(requestId: string, stage: keyof typeof failureMessages, error: unknown) {
+  console.error({ ...sanitizeAiError(error), requestId, message: failureMessages[stage] });
+}
+
+export function protectAiStreamErrors(response: Response, requestId: string): Response {
   if (!response.body) return response;
   const reader = response.body.getReader();
   let cancelled = false;
@@ -96,9 +109,9 @@ export function protectAiStreamErrors(response: Response): Response {
       } catch (error) {
         if (cancelled) return;
         reader.releaseLock();
-        console.error(sanitizeAiError(error));
+        logAiError(requestId, "stream", error);
         // Next.js may log a rejected response stream, including its error cause.
-        controller.error(new Error("AI response stream failed"));
+        controller.error(new Error(failureMessages.stream));
       }
     },
     async cancel(reason) {
@@ -106,8 +119,8 @@ export function protectAiStreamErrors(response: Response): Response {
       try {
         await reader.cancel(reason);
       } catch (error) {
-        console.error(sanitizeAiError(error));
-        throw new Error("AI response stream cancellation failed");
+        logAiError(requestId, "cancellation", error);
+        throw new Error(failureMessages.cancellation);
       } finally {
         reader.releaseLock();
       }

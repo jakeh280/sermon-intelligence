@@ -92,3 +92,46 @@ test("chat sends the normalized transcript and system prompt to Gemini and retur
   assert.equal(payload.generationConfig.maxOutputTokens, 16000);
   assert.equal(text, "Synthetic result");
 });
+
+test("chat logs Gemini HTTP and streaming failures without private data", async (t) => {
+  const privateData = "synthetic provider response and secret";
+  const providerBody = JSON.stringify({
+    error: { code: 403, status: "PERMISSION_DENIED", message: privateData },
+  });
+  const provider = t.mock.method(globalThis, "fetch", async () =>
+    new Response(providerBody, {
+      status: 403,
+      headers: { "content-type": "application/json", "x-provider-secret": privateData },
+    }),
+  );
+  const log = t.mock.method(console, "error", () => {});
+  const request = () => new Request("https://example.test/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json", "x-request-id": privateData },
+    body: JSON.stringify({ text: "Private sermon fixture", clipMinSec: 15, clipMaxSec: 60 }),
+  });
+
+  await (await POST(request())).text();
+  provider.mock.mockImplementation(async () => new Response(`data: ${providerBody}\n\n`, {
+    headers: { "content-type": "text/event-stream", "x-provider-secret": privateData },
+  }));
+  await (await POST(request())).text();
+
+  assert.equal(provider.mock.callCount(), 2);
+  assert.equal(new Headers(provider.mock.calls[0].arguments[1]?.headers).get("x-goog-api-key"), "local-chat-test");
+  const entries = log.mock.calls.map(({ arguments: args }) => args);
+  assert.equal(entries.length, 2);
+  const requestIds = entries.map(([entry]) => entry.requestId);
+  assert.notEqual(requestIds[0], requestIds[1]);
+  for (const requestId of requestIds) {
+    assert.match(requestId, /^[\da-f]{8}-[\da-f]{4}-4[\da-f]{3}-[89ab][\da-f]{3}-[\da-f]{12}$/);
+  }
+  assert.deepEqual(entries, ["AI_APICallError", "AI_StreamProviderError"].map((errorName, index) => [{
+    event: "AI_ROUTE_ERROR",
+    errorName,
+    statusCode: 403,
+    providerCode: "PERMISSION_DENIED",
+    requestId: requestIds[index],
+    message: "AI provider request failed",
+  }]));
+});
