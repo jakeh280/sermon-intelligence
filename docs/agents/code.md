@@ -85,6 +85,7 @@ sermon-intelligence/
 
 ### Markdown Rendering
 React-Markdown with custom component overrides (`components/markdownComponents.tsx`):
+- Title lists use the same overrides with a tile layout for the list elements
 - Links open in new tab with underline
 - Headings reduced to `<h4>` for hierarchy
 - Code blocks and blockquotes styled with Tailwind
