@@ -93,3 +93,13 @@ The full npm audit reported zero vulnerabilities before and after the update.
 lint, all 139 tests, and the production build passed. A local SDK smoke test
 verified request serialization and plain-text streaming with a mock Google
 response.
+
+## AI SDK maintenance: 2026-11-30
+
+Refreshed the lockfile within the existing package ranges. AI SDK is at 7.0.186,
+the Google provider at 4.0.129, Gateway at 4.0.159, and Provider Utils at
+5.0.86. Provider Utils now bounds individual server-sent events in the Gemini
+stream. The app uses `@ai-sdk/google`, and `@google/genai` is absent from the
+dependency tree. Both full and production-only npm audits reported zero
+vulnerabilities. The chat route tests use mock Gemini responses to verify text
+streaming and error logging.
