@@ -65,6 +65,10 @@ export const ACCEPTED_EXTENSIONS = [".txt", ".srt", ".vtt"] as const;
 - Milliseconds map to `:00` frames rather than guessing a frame rate, which is
   safe only because the prompt tells the model to ignore the frames component.
 - Multiline cues are copied line by line so large cues reach the normal transcript length check.
+- Caption timing matches in linear time, including malformed settings. The
+  settings suffix starts at the first non-whitespace character after the end
+  timestamp, so the matcher scans the settings at most once. The transcript
+  length limit applies after normalization so long exports can shrink first.
 - Normalizing is idempotent. Both `components/TranscriptForm.tsx` and the API route call it.
 
 ### Clip Range Slider
