@@ -1,5 +1,6 @@
+import { CLIP_FIELD_LABELS, parseClipOptions } from "./clipParsing.ts";
+import { canonicalSectionTitle, parseBentoSections } from "./sectionParsing.ts";
 import { normalizeTranscript } from "./transcript.ts";
-import { isChaptersSectionTitle, isClipsSectionTitle, parseBentoSections, parseClipOptions, CLIP_FIELD_LABELS } from "./outputParsing.ts";
 
 const TAG = /\[(\d{2}):(\d{2}):(\d{2}):\d{2}\]/g;
 const RANGE = /(?:\[)?(\d{2}:\d{2}:\d{2})[:;.,]\d{2,3}\s+-\s+(\d{2}:\d{2}:\d{2})[:;.,]\d{2,3}(?:\])?|(?:\d{1,3}:)?\d{2}:\d{2}[.,]\d{3}\s+-->\s+(?:\d{1,3}:)?\d{2}:\d{2}[.,]\d{3}/g;
@@ -54,12 +55,13 @@ export function verifyClipTiming(output: string, source: string): string {
   const timeline = segments(source);
   const combined = timeline.map((segment) => segment.text).join(" ");
   const sections = parseBentoSections(output);
-  if (!sections.some((section) => isClipsSectionTitle(section.title))) {
+  if (!sections.some((section) => canonicalSectionTitle(section.title) === "Clips")) {
     return "### Draft\n\nThe response could not be verified. Please generate again.";
   }
   return sections.map((section) => {
-    if (isChaptersSectionTitle(section.title)) return `### ${section.title}\n\nChapter times are suggestions. Check them against the recording.\n\n${section.body}`;
-    if (!isClipsSectionTitle(section.title)) return `### ${section.title}\n\n${section.body}`;
+    const kind = canonicalSectionTitle(section.title);
+    if (kind === "Chapters") return `### ${section.title}\n\nChapter times are suggestions. Check them against the recording.\n\n${section.body}`;
+    if (kind !== "Clips") return `### ${section.title}\n\n${section.body}`;
     const parsed = parseClipOptions(section.body);
     if (!parsed.clips.length) return `### ${section.title}\n\nClip timing could not be verified. Please generate again.`;
     const clips = parsed.clips.map((clip) => {

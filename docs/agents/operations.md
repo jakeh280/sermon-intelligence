@@ -40,8 +40,9 @@ This does not validate the Google key or generate output; a full smoke test does
 Deploy the Worker before deploying the health route.
 
 The runtime entry is `workers/abuse-limiter/entry.mjs`, which exports only the
-handler and a class extending `DurableObject`. The testable implementation is
-`worker.mjs`. Exporting numeric constants directly from the configured entry
+handler and a class extending `DurableObject`. `worker.mjs` handles HTTP routing
+and authentication. `requestBudget.mjs` handles admission and expiry in storage.
+Exporting numeric constants directly from the configured entry
 fails Cloudflare startup, which Node tests alone did not detect. CI now starts
 Wrangler's real local runtime and checks authenticated health, non-consuming
 probes, hourly admission and environment isolation:
@@ -172,7 +173,7 @@ rate limit slot is spent, and the content can't drift between visits.
 
 Used with permission (Jake works at the church). `DEMO_ATTRIBUTION` names the
 speaker and church and links to the church's site; that attribution renders
-in a clearly labeled banner (`app/page.tsx`, `isDemo` state) whenever the demo
+in a clearly labeled banner (`components/SermonResults.tsx`) whenever the demo
 is showing, and "Try Your Own Transcript" resets back to the normal input
 flow. `tests/demoContent.test.ts` guards the frozen asset against a careless
 hand edit: it must still parse into exactly the four canonical sections and
@@ -241,3 +242,4 @@ TypeScript: ES2017 target, ESNext modules, strict mode, `@/*` path alias to proj
 From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md`). "Jake" marks a product call.
 
 - A15 (Jake): a failed generation still spends a limiter slot.
+- Jake: a pending file read can restore the upload after the demo opens.

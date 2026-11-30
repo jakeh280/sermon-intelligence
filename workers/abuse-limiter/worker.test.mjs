@@ -1,7 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { DatabaseSync } from 'node:sqlite';
-import worker, { RequestBudget, ADDRESS_LIMIT, DAY_LIMIT, MONTH_LIMIT } from './worker.mjs';
+import worker from './worker.mjs';
+import { RequestBudget, ADDRESS_LIMIT, DAY_LIMIT, MONTH_LIMIT } from './requestBudget.mjs';
 function fixture() {
   const db = new DatabaseSync(':memory:');
   const alarm = { at: null };
@@ -104,6 +105,19 @@ test('authenticated health probes exercise storage without using any allowance',
     assert.equal(f.alarm.at, null);
     for (let i = 0; i < ADDRESS_LIMIT; i++) assert.equal((await f.consume()).allowed, true);
     assert.equal((await f.consume()).allowed, false);
+  } finally { f.db.close(); }
+});
+
+test('sitewide refusals use the next UTC reset and check the month first', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-29T23:59:15.500Z') });
+  const f = fixture();
+  try {
+    const seed = f.db.prepare('INSERT INTO totals (bucket, count) VALUES (?, ?)');
+    seed.run('2026-11-29', DAY_LIMIT);
+    seed.run('2026-11', MONTH_LIMIT);
+    assert.deepEqual(await f.consume(), { allowed: false, scope: 'site', retryAfter: 86445 });
+    f.db.prepare('DELETE FROM totals WHERE bucket = ?').run('2026-11');
+    assert.deepEqual(await f.consume(), { allowed: false, scope: 'site', retryAfter: 45 });
   } finally { f.db.close(); }
 });
 

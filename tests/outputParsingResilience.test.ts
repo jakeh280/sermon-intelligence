@@ -1,11 +1,8 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  parseBentoSections,
-  parseClipOptions,
-  splitClipOptionBlocks,
-} from "../lib/outputParsing.ts";
+import { parseClipOptions } from "../lib/clipParsing.ts";
+import { parseBentoSections } from "../lib/sectionParsing.ts";
 
 // Synthetic model output only. These fixtures stand in for formatting the model
 // drifts into, which is why none of them are word for word the prompt's example.
@@ -26,18 +23,18 @@ test("option headers survive bold, headings, bullets and punctuation", () => {
   ];
 
   for (const header of variants) {
-    const { blocks } = splitClipOptionBlocks(
+    const { clips } = parseClipOptions(
       `${header}\nTitle: Synthetic clip title`,
     );
-    assert.equal(blocks.length, 1, header);
+    assert.equal(clips.length, 1, header);
   }
 });
 
 test("option headers past the third are not dropped", () => {
-  const { blocks } = splitClipOptionBlocks(
+  const { clips } = parseClipOptions(
     ["Option 1", "Option 2", "Option 3", "Option 4"].join("\n"),
   );
-  assert.equal(blocks.length, 4);
+  assert.equal(clips.length, 4);
 });
 
 test("a header has to be the whole line, so quoted text never splits a clip", () => {

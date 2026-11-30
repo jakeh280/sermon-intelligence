@@ -1,15 +1,5 @@
-// The explicit .ts extension lets `npm test` load this under
-// --experimental-strip-types, which does not resolve extensionless imports.
-import {
-  CLIP_FIELD_LABELS,
-  DRAFT_SECTION_TITLE,
-  isChaptersSectionTitle,
-  isClipsSectionTitle,
-  isDescriptionSectionTitle,
-  isTitlesSectionTitle,
-  parseBentoSections,
-  parseClipOptions,
-} from "./outputParsing.ts";
+import { CLIP_FIELD_LABELS, parseClipOptions } from "./clipParsing.ts";
+import { canonicalSectionTitle, DRAFT_SECTION_TITLE, parseBentoSections, SECTION_TITLES } from "./sectionParsing.ts";
 
 type OutputIssueCode =
   | "empty"
@@ -22,18 +12,6 @@ export type OutputIssue = {
   message: string;
 };
 
-const EXPECTED_SECTIONS = [
-  { label: "Titles", matches: isTitlesSectionTitle },
-  { label: "Description", matches: isDescriptionSectionTitle },
-  { label: "Chapters", matches: isChaptersSectionTitle },
-  { label: "Clips", matches: isClipsSectionTitle },
-] as const;
-
-// The prompt asks for exactly 3 clip options (lib/systemPrompt.ts, "Identify
-// 3 stand-alone moments"), each with every field in CLIP_FIELD_LABELS filled
-// in. An untimed transcript's clips are still "filled in" in this sense: the
-// prompt has them write the literal "Not available (...)" string into
-// Timestamps and Duration rather than leaving those fields blank.
 const EXPECTED_CLIP_COUNT = 3;
 
 const EMPTY_OUTPUT_MESSAGE =
@@ -44,23 +22,13 @@ function listSectionNames(names: string[]): string {
   return `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`;
 }
 
-/**
- * Describes what is wrong with a completed model response, so the UI can say so
- * instead of rendering a blank or half built view.
- *
- * Only call this once a stream has finished. Every partial stream is legitimately
- * missing sections, so running it mid stream reports issues that are about to
- * resolve themselves.
- */
+/** Call once streaming finishes, when missing sections indicate partial output. */
 export function describeOutputIssues(output: string): OutputIssue[] {
   if (!output.trim()) {
     return [{ code: "empty", message: EMPTY_OUTPUT_MESSAGE }];
   }
 
-  const sections = parseBentoSections(output);
-  const headed = sections.filter(
-    (section) => section.title !== DRAFT_SECTION_TITLE,
-  );
+  const headed = parseBentoSections(output).filter(({ title }) => title !== DRAFT_SECTION_TITLE);
 
   if (headed.length === 0) {
     return [
@@ -72,14 +40,10 @@ export function describeOutputIssues(output: string): OutputIssue[] {
     ];
   }
 
-  // A heading can arrive with nothing under it - a response cut off right
-  // after "### Clips" still has a "Clips" heading, but no body worth calling
-  // present. That reads the same as the heading never arriving at all, so
-  // both count as missing rather than needing a separate issue code.
-  const missing = EXPECTED_SECTIONS.filter((expected) => {
-    const section = headed.find((s) => expected.matches(s.title));
-    return !section || !section.body.trim();
-  }).map((expected) => expected.label);
+  // An empty section counts as missing, including when its heading arrived.
+  const missing = SECTION_TITLES.filter((title) =>
+    !headed.find((section) => canonicalSectionTitle(section.title) === title)?.body.trim(),
+  );
 
   if (missing.length > 0) {
     return [
@@ -92,11 +56,7 @@ export function describeOutputIssues(output: string): OutputIssue[] {
     ];
   }
 
-  // Nonempty section bodies still can't prove the Clips section actually
-  // finished: a response can be cut off mid-clip, or stop after only one or
-  // two of the three requested options, while the body up to that point
-  // reads as perfectly nonempty text.
-  const clipsSection = headed.find((section) => isClipsSectionTitle(section.title));
+  const clipsSection = headed.find((section) => canonicalSectionTitle(section.title) === "Clips");
   const clips = clipsSection ? parseClipOptions(clipsSection.body).clips : [];
 
   if (clips.length < EXPECTED_CLIP_COUNT) {

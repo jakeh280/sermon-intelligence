@@ -1,5 +1,5 @@
 import { isIP } from "node:net";
-import { readBoundedBody } from "../../../lib/boundedBody.ts";
+import { readBoundedJson, requestMediaType } from "../../../lib/boundedBody.ts";
 
 const MAX_REPORT_BYTES = 8 * 1024;
 const MAX_LOGS_PER_MINUTE = 60;
@@ -68,26 +68,25 @@ function logViolation(fields: Record<string, unknown>, legacy: boolean) {
 }
 
 export async function POST(request: Request): Promise<Response> {
+  const accepted = new Response(null, { status: 204 });
   try {
-    const type = request.headers.get("content-type")?.split(";", 1)[0].trim().toLowerCase();
-    if (type === LEGACY_REPORT || type === REPORTING_API) {
-      const body = await readBoundedBody(request.body, request.headers.get("content-length"), MAX_REPORT_BYTES);
-      if (body.ok) {
-        const payload: unknown = JSON.parse(body.text);
-        if (type === LEGACY_REPORT) {
-          const violation = object(object(payload)?.["csp-report"]);
-          if (violation) logViolation(violation, true);
-        } else if (Array.isArray(payload)) {
-          for (const item of payload) {
-            const report = object(item);
-            const violation = report?.type === "csp-violation" ? object(report.body) : undefined;
-            if (violation) logViolation(violation, false);
-          }
-        }
+    const type = requestMediaType(request);
+    if (type !== LEGACY_REPORT && type !== REPORTING_API) return accepted;
+    const body = await readBoundedJson(request, MAX_REPORT_BYTES);
+    if (!body.ok) return accepted;
+
+    if (type === LEGACY_REPORT) {
+      const violation = object(object(body.value)?.["csp-report"]);
+      if (violation) logViolation(violation, true);
+    } else if (Array.isArray(body.value)) {
+      for (const item of body.value) {
+        const report = object(item);
+        const violation = report?.type === "csp-violation" ? object(report.body) : undefined;
+        if (violation) logViolation(violation, false);
       }
     }
   } catch {
     // Discard malformed reports and failed body reads without logging raw data.
   }
-  return new Response(null, { status: 204 });
+  return accepted;
 }

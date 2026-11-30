@@ -5,7 +5,7 @@
 ```
 sermon-intelligence/
 ├── app/
-│   ├── page.tsx              # Main UI: input, generation state, output layout
+│   ├── page.tsx              # Coordinates input, generation, and history
 │   ├── layout.tsx            # RootLayout, metadata
 │   ├── globals.css           # Tailwind imports, CSS variables
 │   ├── error.tsx             # Friendly route error recovery
@@ -13,7 +13,8 @@ sermon-intelligence/
 │   ├── opengraph-image.tsx   # Generated social sharing image
 │   └── api/
 │       └── chat/
-│           └── route.ts      # Server endpoint, Gemini API streaming
+│           ├── request.ts    # JSON validation, transcript normalization, clip bounds
+│           └── route.ts      # Admission and Gemini API streaming
 ├── components/
 │   ├── ClipRangeSlider.tsx   # Two-thumb clip duration slider
 │   ├── Faq.tsx               # FAQ section below the tool
@@ -21,17 +22,24 @@ sermon-intelligence/
 │   ├── Markdown.tsx          # react-markdown + remark-gfm, loaded on demand
 │   ├── markdownComponents.tsx # Markdown element overrides (drops images)
 │   ├── ModalFrame.tsx        # Dialog shell: focus trap, Escape, scroll lock
-│   ├── OutputCards.tsx       # Bento grid and the section, titles, clips cards
+│   ├── ClipOptions.tsx       # Structured clip options
+│   ├── OutputCard.tsx        # Shared result card frame and copy button
+│   ├── OutputCards.tsx       # Result grid and section layout selection
 │   ├── PrivacyDialog.tsx     # Privacy panel content
+│   ├── SermonHeader.tsx      # Intro, demo toggle, and History button
+│   ├── SermonResults.tsx     # Result actions, notices, and cards
+│   ├── TranscriptForm.tsx    # Upload, paste, clip range, and Generate
 │   └── SiteFooter.tsx        # Footer links and the Privacy button
 ├── lib/
-│   ├── boundedBody.ts        # Reads a request body without exceeding a byte cap
+│   ├── boundedBody.ts        # Bounded stream and JSON reads, media type parsing
+│   ├── chatStream.ts        # Browser request, stall timer, and response decoding
+│   ├── clipParsing.ts       # Clip options and fields
 │   ├── clipRange.ts          # Clip range constants, snapping, and labels
 │   ├── demoContent.ts        # Frozen, attributed output for the "View Demo" button
 │   ├── history.ts            # Safe browser history decoding
 │   ├── historyStorage.ts     # localStorage access that cannot throw
 │   ├── outputHealth.ts       # Empty, unstructured, and truncated response checks
-│   ├── outputParsing.ts      # Pure Markdown and clip output parsing
+│   ├── sectionParsing.ts     # Markdown sections and canonical headings
 │   ├── proxyRateLimit.ts     # Pure rate limit decision logic, called from proxy.ts
 │   ├── requestErrors.ts      # Stall timeout and user facing failure messages
 │   ├── rateLimitConfig.ts    # rate limit window and request count, read by proxy.ts
@@ -94,7 +102,7 @@ If app loads then returns to homepage with no errors:
 
 ### Streaming Not Working
 - Check DevTools Network tab for `/api/chat` request
-- Verify response `Content-Type` is `text/event-stream`
+- Verify response `Content-Type` is `text/plain; charset=utf-8`
 - Ensure `result.toTextStreamResponse()` is used (not `.text()`)
 
 ### Clip Parsing Broken
@@ -108,7 +116,7 @@ If app loads then returns to homepage with no errors:
 
 ### Add a New AI Feature
 1. Update `lib/systemPrompt.ts`
-2. Modify output parsing in `lib/outputParsing.ts` if format changes
+2. Update section or clip parsing if the output format changes
 3. Add a new card type in `components/OutputCards.tsx` if special rendering is needed
 
 ### Update System Prompt
@@ -118,7 +126,7 @@ If app loads then returns to homepage with no errors:
 
 ### Add a New Input Format
 1. Update `ACCEPTED_EXTENSIONS` in `lib/transcriptInput.ts`
-2. Update the supported formats hint in `app/page.tsx` (the file picker's `accept` attribute is derived from `ACCEPTED_EXTENSIONS`)
+2. Update the supported formats hint in `components/TranscriptForm.tsx` (the file picker's `accept` attribute is derived from `ACCEPTED_EXTENSIONS`)
 3. Add normalization to `lib/transcript.ts`, keeping it all or nothing
 4. Cover it in `tests/transcriptFormats.test.ts` with synthetic fixtures only
 

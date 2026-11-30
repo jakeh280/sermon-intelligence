@@ -9,11 +9,8 @@ import {
   snapClipSec,
 } from "../lib/clipRange.ts";
 import { HISTORY_LIMIT, parseHistory } from "../lib/history.ts";
-import {
-  isClipsSectionTitle,
-  parseBentoSections,
-  parseClipOptions,
-} from "../lib/outputParsing.ts";
+import { parseClipOptions } from "../lib/clipParsing.ts";
+import { canonicalSectionTitle, parseBentoSections } from "../lib/sectionParsing.ts";
 import { normalizeTranscript } from "../lib/transcript.ts";
 
 test("clip bounds snap and clamp", () => {
@@ -95,8 +92,9 @@ Description: Plain labels also work`);
 });
 
 test("clip section matching is specific", () => {
-  assert.equal(isClipsSectionTitle("Clips for Social"), true);
-  assert.equal(isClipsSectionTitle("Longer Clips"), false);
+  assert.equal(canonicalSectionTitle("  CLIPS for Social "), "Clips");
+  assert.equal(canonicalSectionTitle("Longer Clips"), undefined);
+  assert.equal(canonicalSectionTitle("Clipstream"), undefined);
 });
 
 test("history parsing discards corruption instead of crashing the page", () => {

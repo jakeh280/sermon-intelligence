@@ -1,6 +1,13 @@
 import assert from "node:assert/strict";
 import { registerHooks } from "node:module";
 import test from "node:test";
+import { buildSystemPrompt } from "../lib/systemPrompt.ts";
+import { MAX_REQUEST_BODY_BYTES, MAX_TRANSCRIPT_CHARACTERS, TOO_LONG_MESSAGE } from "../lib/transcriptInput.ts";
+
+process.env.GOOGLE_GENERATIVE_AI_API_KEY = "local-chat-test";
+delete process.env.ABUSE_LIMITER_URL;
+delete process.env.ABUSE_LIMITER_SECRET;
+delete process.env.VERCEL_ENV;
 
 const aliases = registerHooks({
   resolve(specifier, context, nextResolve) {
@@ -33,4 +40,55 @@ test("an interrupted chat upload returns the existing invalid JSON response", as
   const response = await POST(request);
   assert.equal(response.status, 400);
   assert.deepEqual(await response.json(), { error: "Invalid JSON body" });
+});
+
+test("chat preserves validation order, status codes, and messages", async () => {
+  for (const [body, length, status, message] of [
+    ["{}", MAX_REQUEST_BODY_BYTES + 1, 413, TOO_LONG_MESSAGE],
+    ["null", 4, 400, "Missing or empty `text` in request body"],
+    [JSON.stringify({ text: "a".repeat(MAX_TRANSCRIPT_CHARACTERS + 1) }), 0, 400, TOO_LONG_MESSAGE],
+    [JSON.stringify({ text: "A sermon.", clipMinSec: 90, clipMaxSec: 15 }), 0, 400, "Invalid clip settings."],
+  ] as const) {
+    const response = await POST(new Request("https://example.test/api/chat", {
+      method: "POST",
+      headers: { "content-type": "application/json", "content-length": String(length || body.length) },
+      body,
+    }));
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("content-type"), "application/json");
+    assert.deepEqual(await response.json(), { error: message });
+  }
+});
+
+test("chat sends the normalized transcript and system prompt to Gemini and returns plain text", async (t) => {
+  const chunk = {
+    candidates: [{
+      content: { parts: [{ text: "Synthetic result" }], role: "model" },
+      finishReason: "STOP",
+    }],
+  };
+  const provider = t.mock.method(globalThis, "fetch", async () =>
+    new Response(`data: ${JSON.stringify(chunk)}\n\n`, {
+      headers: { "content-type": "text/event-stream" },
+    }),
+  );
+  const response = await POST(new Request("https://example.test/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text: "1\n00:00:05,000 --> 00:00:25,000\nGrace.", clipMinSec: 18, clipMaxSec: 123 }),
+  }));
+  assert.equal(response.status, 200);
+  assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
+  const text = await response.text();
+  assert.equal(provider.mock.callCount(), 1);
+  const [url, init] = provider.mock.calls[0].arguments;
+  assert.match(String(url), /\/models\/gemini-3\.5-flash-lite:streamGenerateContent\?alt=sse$/);
+  const payload = JSON.parse(String(init?.body));
+  assert.deepEqual(payload.systemInstruction, { parts: [{ text: buildSystemPrompt(20, 125, true) }] });
+  assert.deepEqual(payload.contents, [{
+    role: "user",
+    parts: [{ text: "Transcript content:\n\n[00:00:05:00]\nGrace." }],
+  }]);
+  assert.equal(payload.generationConfig.maxOutputTokens, 16000);
+  assert.equal(text, "Synthetic result");
 });

@@ -6,7 +6,7 @@ import {
   RATE_LIMIT_WINDOW_MS,
 } from "../lib/rateLimitConfig.ts";
 import { formatRetryAfter, rateLimitMessage } from "../lib/rateLimitMessage.ts";
-import { ADDRESS_LIMIT, WINDOW_MS } from "../workers/abuse-limiter/worker.mjs";
+import { ADDRESS_LIMIT, WINDOW_MS } from "../workers/abuse-limiter/requestBudget.mjs";
 
 test("short waits are said in minutes, rounded up", () => {
   assert.equal(formatRetryAfter(1), "1 minute");

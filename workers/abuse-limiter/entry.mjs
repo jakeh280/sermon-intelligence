@@ -1,5 +1,6 @@
 import { DurableObject } from 'cloudflare:workers';
-import worker, { RequestBudget as BudgetLogic } from './worker.mjs';
+import worker from './worker.mjs';
+import { RequestBudget as BudgetLogic } from './requestBudget.mjs';
 
 // The runtime entry exports only handlers and Durable Object classes. Numeric
 // exports used by Node tests are not valid Worker entrypoints.
