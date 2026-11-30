@@ -3,6 +3,8 @@ import assert from "node:assert/strict";
 import { APICallError, StreamProviderError } from "ai";
 import { protectAiStreamErrors, sanitizeAiError } from "../lib/aiErrorLog.ts";
 
+const requestId = "01234567-89ab-4def-8123-456789abcdef";
+
 function geminiHttpError() {
   return new APICallError({
     message: "private sermon text https://provider.example/?key=fixture-key",
@@ -73,7 +75,7 @@ test("a rejected response stream forwards a fixed error and logs only safe field
   const source = new ReadableStream<Uint8Array>({
     pull(controller) { controller.error(geminiHttpError()); },
   });
-  const response = protectAiStreamErrors(new Response(source));
+  const response = protectAiStreamErrors(new Response(source), requestId);
   await assert.rejects(response.text(), (error: Error) => {
     assert.equal(error.message, "AI response stream failed");
     assert.equal(error.cause, undefined);
@@ -84,11 +86,13 @@ test("a rejected response stream forwards a fixed error and logs only safe field
     errorName: "AI_APICallError",
     statusCode: 429,
     providerCode: "RESOURCE_EXHAUSTED",
+    requestId,
+    message: "AI response stream failed",
   }]]);
 });
 
 test("the stream guard preserves successful responses and forwards cancellation", async () => {
-  const response = protectAiStreamErrors(new Response("analysis", { headers: { "Content-Type": "text/plain" } }));
+  const response = protectAiStreamErrors(new Response("analysis", { headers: { "Content-Type": "text/plain" } }), requestId);
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("Content-Type"), "text/plain");
   assert.equal(await response.text(), "analysis");
@@ -97,7 +101,7 @@ test("the stream guard preserves successful responses and forwards cancellation"
   const source = new ReadableStream<Uint8Array>({
     cancel(reason) { cancelledWith = reason; },
   });
-  const reader = protectAiStreamErrors(new Response(source)).body!.getReader();
+  const reader = protectAiStreamErrors(new Response(source), requestId).body!.getReader();
   const pending = reader.read();
   await reader.cancel("client disconnected");
   assert.deepEqual(await pending, { done: true, value: undefined });
@@ -110,7 +114,7 @@ test("upstream cancellation failures also exclude provider details", async (t) =
   const source = new ReadableStream<Uint8Array>({
     cancel() { throw new TypeError("private cancellation reason"); },
   });
-  const response = protectAiStreamErrors(new Response(source));
+  const response = protectAiStreamErrors(new Response(source), requestId);
   await assert.rejects(response.body!.cancel(), (error: Error) => {
     assert.equal(error.message, "AI response stream cancellation failed");
     assert.equal(error.cause, undefined);
@@ -119,6 +123,8 @@ test("upstream cancellation failures also exclude provider details", async (t) =
   assert.deepEqual(log.mock.calls.map(call => call.arguments), [[{
     event: "AI_ROUTE_ERROR",
     errorName: "TypeError",
+    requestId,
+    message: "AI response stream cancellation failed",
   }]]);
   assert.equal(source.locked, false);
 });
