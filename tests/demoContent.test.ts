@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { DEMO_ATTRIBUTION, DEMO_LABEL, DEMO_OUTPUT } from "../lib/demoContent.ts";
 import { describeOutputIssues } from "../lib/outputHealth.ts";
-import { parseBentoSections } from "../lib/outputParsing.ts";
+import { parseBentoSections } from "../lib/sectionParsing.ts";
 
 // DEMO_OUTPUT is a frozen, hand-checked asset (see lib/demoContent.ts), not
 // live model output. These tests exist to catch a careless hand edit, not to

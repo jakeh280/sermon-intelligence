@@ -2,7 +2,7 @@ import { Check, Copy, Eye, TriangleAlert } from "lucide-react";
 import { useMemo, type RefObject } from "react";
 import { DEMO_ATTRIBUTION } from "@/lib/demoContent";
 import type { OutputIssue } from "@/lib/outputHealth";
-import { parseBentoSections } from "@/lib/outputParsing";
+import { parseBentoSections } from "@/lib/sectionParsing";
 import { OutputSections } from "./OutputCards";
 
 export function SermonResults({

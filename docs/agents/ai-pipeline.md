@@ -88,8 +88,8 @@ function snapClipSec(n: number): number {
 
 ### Output Parsing
 
-Pure parsing lives in `lib/outputParsing.ts`. Keep model response interpretation
-there so format changes can be tested without rendering the page.
+Pure parsing lives in `lib/sectionParsing.ts` and `lib/clipParsing.ts`.
+Format changes can be tested without rendering the page.
 
 Parsing is deliberately tolerant of formatting the model drifts into: option
 headers behind bold, headings or bullets; field labels with the colon inside the
@@ -144,16 +144,15 @@ Markdown is parsed into sections:
 - **Other sections:** Standard Markdown rendering with custom components
 
 ```typescript
-function parseClipFieldLines(block: string): Partial<Record<ClipFieldKey, string>>
-function splitClipOptionBlocks(body: string): { preamble: string; blocks: string[] }
 function parseClipOptions(body: string): { preamble: string; clips: ParsedClip[] }
 ```
 
 ### Bento Cards
 
-The result cards live in `components/OutputCards.tsx`, which also picks the card
-for each parsed section (`OutputSections`). All three share one `CardShell`
-frame (heading, "Typing…" hint, copy button). Card types:
+The `OutputSections` grid in `components/OutputCards.tsx` picks a layout for each
+section. `MarkdownSectionCard` handles the standard and titles layouts,
+and `ClipOptions` renders the structured clips. All share the frame and copy
+button in `components/OutputCard.tsx`. The three layouts are:
 1. **BentoCard** — Standard Markdown content with copy button
 2. **TitlesBentoCard** — Renders 3 title options as horizontal cards
 3. **ClipsBentoCard** — Parses and displays 3 clip options in grid layout
