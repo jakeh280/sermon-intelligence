@@ -13,11 +13,26 @@ test("scheduled health probes make no generation request", async () => {
   let calls = 0;
   await checkProduction(async (url, init) => {
     assert.equal(String(url), "https://www.sermonintelligence.com/api/health");
-    assert.match(new Headers(init?.headers).get("User-Agent") ?? "", /^SermonIntelligenceMonitor\//);
+    assert.equal(new Headers(init?.headers).get("User-Agent"),
+      "SermonIntelligenceMonitor/1.0 (+https://www.sermonintelligence.com)");
     calls++;
     return Response.json({ healthy: true });
   });
   assert.equal(calls, 1);
+});
+
+test("deployment smoke check reports a blocked health probe and skips generation", async (t) => {
+  const send = t.mock.fn<typeof fetch>(async () => new Response("Synthetic challenge body", {
+    status: 403,
+    headers: { server: "cloudflare", "cf-mitigated": "challenge" },
+  }));
+
+  await assert.rejects(checkProduction(send, true), {
+    message: "Production analysis health check failed: HTTP 403, server cloudflare, challenge challenge",
+  });
+  assert.deepEqual(send.mock.calls.map(({ arguments: [url] }) => url), [
+    "https://www.sermonintelligence.com/api/health",
+  ]);
 });
 
 test("deployment smoke check catches HTTP errors and empty or partial successful streams", async () => {
@@ -27,6 +42,7 @@ test("deployment smoke check catches HTTP errors and empty or partial successful
   }
   await checkProduction(async (url, init) => {
     if (String(url).endsWith("/api/health")) return Response.json({ healthy: true });
+    assert.equal(String(url), "https://www.sermonintelligence.com/api/chat");
     assert.equal(init?.method, "POST");
     assert.ok(JSON.parse(String(init?.body)).text.includes("John 15"));
     return new Response(DEMO_OUTPUT);

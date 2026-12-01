@@ -57,10 +57,11 @@ minutes (GitHub schedules can be delayed), on manual dispatch, and after a
 successful production deployment. Deployment checks also run a complete analysis
 of a synthetic sermon and validate four output sections and three complete clips.
 The script is `scripts/check-production.ts`; run it with Node 24 and
-`--experimental-strip-types`, adding `--generate` for the full analysis. A failed
-probe fails the Actions run, using GitHub's workflow failure notification
-settings. Scheduled checks consume no Gemini quota or analysis allowance. This
-public repository's standard GitHub hosted runners are free.
+`--experimental-strip-types`, adding `--generate` for the full analysis. It
+uses the canonical site URL from `lib/site.ts`. A failed health probe skips
+generation and fails the Actions run, using GitHub's workflow failure
+notification settings. Scheduled checks consume no Gemini quota or analysis
+allowance. This public repository's standard GitHub hosted runners are free.
 
 Cloudflare's Security Events identified `bot_fight_mode` as the source of 403
 browser challenges for GitHub hosted runners. Free Bot Fight Mode cannot be
@@ -255,3 +256,7 @@ From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md
 
 - A15 (Jake): a failed generation still spends a limiter slot.
 - Jake: a pending file read can restore the upload after the demo opens.
+- The 2026-12-01 full npm audit flagged ESLint's transitive `cross-spawn@7.0.6`
+  for a Windows batch-file advisory. The production-only audit returned zero
+  findings. Dependabot owns the lockfile update.
+  [GitHub advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
