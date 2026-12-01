@@ -40,6 +40,44 @@ test("chat uses rate-limit details and keeps gateway timeouts distinct", async (
   }
 });
 
+test("ordinary HTTP errors prefer the JSON message and fall back when it is absent", async (t) => {
+  const cases = [
+    [Response.json({ error: "Request detail" }, { status: 400, statusText: "Bad Request" }), "Request detail"],
+    [new Response("not JSON", { status: 503, statusText: "Service Unavailable" }), "Service Unavailable"],
+    [Response.json({}, { status: 400 }), "Request failed"],
+  ] as const;
+
+  for (const [response, message] of cases) {
+    const fetchMock = t.mock.method(globalThis, "fetch", () => response);
+    await assert.rejects(streamChatResponse("Sermon", 15, 120, new AbortController()), { message });
+    fetchMock.mock.restore();
+  }
+});
+
+test("a response with no body fails and clears the stall timer", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const controller = new AbortController();
+  t.mock.method(globalThis, "fetch", () => new Response(null, { status: 204 }));
+
+  await assert.rejects(streamChatResponse("Sermon", 15, 120, controller), { message: "No response body" });
+  t.mock.timers.tick(STALL_TIMEOUT_MS);
+  assert.equal(controller.signal.aborted, false);
+});
+
+test("a caller cancellation is returned as the original abort error", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const controller = new AbortController();
+  t.mock.method(globalThis, "fetch", (_url: string, { signal }: RequestInit) =>
+    new Promise<Response>((_resolve, reject) => {
+      signal?.addEventListener("abort", () => reject(signal.reason), { once: true });
+    }),
+  );
+
+  const pending = streamChatResponse("Sermon", 15, 120, controller);
+  controller.abort();
+  await assert.rejects(pending, (error) => error === controller.signal.reason);
+});
+
 test("chat resets the stall timer when a chunk arrives and aborts on silence", async (t) => {
   t.mock.timers.enable({ apis: ["setTimeout"] });
   const { readable, writable } = new TransformStream<Uint8Array, Uint8Array>();

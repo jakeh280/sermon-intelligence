@@ -41,3 +41,47 @@ test("untimed and unstructured responses do not expose model clip timestamps", (
   assert.match(verifyClipTiming(generated("A sentence."), "A sentence."), /passage could not be matched uniquely/);
   assert.doesNotMatch(verifyClipTiming("Timestamps: 00:36 - 00:48", "A sentence."), /00:36/);
 });
+
+test("a complete editor range crossing an hour uses its original boundaries", () => {
+  const source = "[00:59:58;12 - 01:00:04;09]\r\nUnknown:\r\nA complete thought.";
+  const result = verifyClipTiming(generated("A complete thought."), source);
+
+  assert.match(result, /^Timestamps: 59:58 - 1:00:04 \(source segment boundaries, approximate\)$/m);
+  assert.match(result, /^Duration: Approximately 6 seconds$/m);
+});
+
+test("a quote ending partway through a later cue only gets a start marker", () => {
+  const source = "WEBVTT\n\n00:10.000 --> 00:13.000\nFirst\tthought.\n\n00:14.000 --> 00:19.000\nSecond thought. Third thought.";
+  const result = verifyClipTiming(generated("First thought. Second thought."), source);
+
+  assert.match(result, /^Timestamps: From source marker 00:10 /m);
+  assert.match(result, /^Duration: Not available/m);
+  assert.doesNotMatch(result, /00:19|00:36|00:48|12 seconds/);
+});
+
+test("invalid or reversed cue end times cannot supply a duration", () => {
+  for (const end of ["00:01:60,000", "00:00:59,000"]) {
+    const source = `1\n00:01:00,000 --> ${end}\nA complete thought.`;
+    const result = verifyClipTiming(generated("A complete thought."), source);
+
+    assert.match(result, /^Timestamps: From source marker 01:00 /m, end);
+    assert.match(result, /^Duration: Not available/m, end);
+  }
+});
+
+test("an invalid source clock cannot be used as a clip marker", () => {
+  const result = verifyClipTiming(generated("A complete thought."), "[00:60:00:00] A complete thought.");
+
+  assert.match(result, /^Timestamps: Not available/m);
+  assert.match(result, /^Duration: Not available/m);
+  assert.doesNotMatch(result, /00:36|00:48|12 seconds/);
+});
+
+test("unparseable clip text is discarded while chapter suggestions are kept", () => {
+  const output = "### Chapters\n00:00 Opening\n\n### Clips\nTimestamps: 00:36 - 00:48";
+  const result = verifyClipTiming(output, "[00:00:00:00] A complete thought.");
+
+  assert.match(result, /Chapter times are suggestions[^\n]*\n\n00:00 Opening/);
+  assert.match(result, /Clip timing could not be verified/);
+  assert.doesNotMatch(result, /00:36|00:48/);
+});

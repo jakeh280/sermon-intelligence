@@ -304,6 +304,35 @@ test("plain text containing an arrow is not treated as captions", () => {
   assert.equal(normalizeTranscript(prose), prose);
 });
 
+test("WebVTT style and region blocks are skipped while cue text is preserved", () => {
+  const vtt = [
+    "\uFEFFWEBVTT",
+    "",
+    "STYLE",
+    "::cue { color: lime; }",
+    "",
+    "REGION",
+    "id:main",
+    "",
+    "00:01.000 --> 00:03.000 region:main",
+    "NOTE This is spoken text.",
+  ].join("\r");
+
+  assert.equal(normalizeTranscript(vtt), "[00:00:01:00]\nNOTE This is spoken text.");
+});
+
+test("a malformed trailing cue prevents conversion of earlier valid captions", () => {
+  const firstCue = "1\r\n00:00:01,000 --> 00:00:03,000\r\nFirst cue.";
+  for (const trailingCue of [
+    "2", // The export stopped at the cue index.
+    "2\r\n00:00:03,50 --> 00:00:04,000\r\nSecond cue.",
+    "2\r\n00:00:03,500 --> 00:00:04,000\r\n \t",
+  ]) {
+    const input = `${firstCue}\r\n\r\n${trailingCue}`;
+    assert.equal(normalizeTranscript(input), input, JSON.stringify(trailingCue));
+  }
+});
+
 test("normalizing an already normalized transcript changes nothing", () => {
   const fixtures = [
     "00:00:00:03 - 00:00:23:14\nUnknown\nSynthetic frame fixture.",

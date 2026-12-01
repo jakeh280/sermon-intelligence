@@ -176,6 +176,42 @@ test("option labels are cleaned of markdown for display", () => {
   assert.equal(clips[0]?.optionLabel, "Option 2");
 });
 
+test("empty clip fields stay absent while continuations fill their own fields", () => {
+  const body = [
+    "Option 1",
+    "Duration:   ",
+    "Title:",
+    "  A title on the next line",
+    "Transcript: First sentence.",
+    "",
+    "  Second sentence.",
+    "Option 2",
+    "Title: Another title",
+  ].join("\n");
+
+  assert.deepEqual(parseClipOptions(body), {
+    preamble: "",
+    clips: [
+      {
+        optionLabel: "Option 1",
+        Title: "A title on the next line",
+        Transcript: "First sentence. Second sentence.",
+      },
+      { optionLabel: "Option 2", Title: "Another title" },
+    ],
+  });
+});
+
+test("a tilde fence preserves literal headings and the final heading can have no body", () => {
+  const description = "~~~markdown\r\n## Clips\r\nLiteral heading.\r\n~~~";
+  const output = `## Description\r\n${description}\r\n### Chapters`;
+
+  assert.deepEqual(parseBentoSections(output), [
+    { title: "Description", body: description },
+    { title: "Chapters", body: "" },
+  ]);
+});
+
 test("sections fall back to h2 when the model skips h3 entirely", () => {
   const sections = parseBentoSections(
     "## Titles\nSynthetic title\n\n## Clips\nOption 1\nTitle: Synthetic",
