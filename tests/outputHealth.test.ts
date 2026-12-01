@@ -113,6 +113,15 @@ test("a clip cut off mid-field reports an incomplete response", () => {
   assert.match(issues[0]?.message ?? "", /Option 3 is missing a field/);
 });
 
+test("a field label with only whitespace does not complete a clip", () => {
+  const blankDescription = COMPLETE.replace("Description: Synthetic context 2", "Description: \t");
+  const issues = describeOutputIssues(blankDescription);
+
+  assert.equal(issues.length, 1);
+  assert.equal(issues[0]?.code, "incomplete-clips");
+  assert.match(issues[0]?.message ?? "", /Option 2 is missing a field/);
+});
+
 test("an untimed transcript's 'Not available' timestamps still count as present", () => {
   const untimedClip = (n: number) => `Option ${n}
 Timestamps: Not available (source transcript has no timestamps)
