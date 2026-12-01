@@ -1,6 +1,6 @@
 "use client";
 
-import { Loader2, TriangleAlert } from "lucide-react";
+import { Loader2, TriangleAlert } from "./icons";
 import dynamic from "next/dynamic";
 import Link from "next/link";
 import { useMemo } from "react";
@@ -10,9 +10,8 @@ import { ACCENT } from "@/lib/theme";
 import { ClipOptions } from "./ClipOptions";
 import { OutputCard, type OutputCardProps } from "./OutputCard";
 import { markdownComponents, titleMarkdownComponents } from "./markdownComponents";
+import { loadMarkdown } from "./lazyParts";
 
-// The homepage prefetches the Markdown renderer once idle.
-export const loadMarkdown = () => import("@/components/Markdown");
 const Markdown = dynamic(loadMarkdown);
 
 function SectionCard({ title, body, streaming }: OutputCardProps) {

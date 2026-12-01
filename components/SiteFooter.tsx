@@ -1,7 +1,7 @@
-import { Camera, CirclePlay } from "lucide-react";
+import { Camera, CirclePlay } from "./icons";
+import { FooterLegal } from "./FooterLegal";
 
-// lucide-react dropped brand/logo icons (Github, Twitter, etc.) from its
-// exports, so the GitHub mark is inlined here instead of imported.
+// The GitHub mark is a filled brand logo, unlike the stroked icons in ./icons.
 function GithubIcon({ className }: { className?: string }) {
   return (
       <svg
@@ -21,7 +21,7 @@ const socialLinks = [
   { label: "GitHub", href: "https://github.com/jakeh280/sermon-intelligence", Icon: GithubIcon },
 ];
 
-export function SiteFooter({ onShowPrivacy }: { onShowPrivacy: () => void }) {
+export function SiteFooter() {
   return (
     <footer className="mt-auto border-t border-white/5 bg-black/40 px-6 py-12 backdrop-blur-xl">
       <div className="mx-auto flex max-w-6xl flex-col items-center gap-8 text-center sm:flex-row sm:justify-between sm:text-left">
@@ -58,18 +58,7 @@ export function SiteFooter({ onShowPrivacy }: { onShowPrivacy: () => void }) {
           ))}
         </div>
       </div>
-      <div className="mx-auto max-w-6xl mt-12 pt-8 border-t border-white/5 flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between">
-        <p className="text-xs text-zinc-400 font-semibold uppercase tracking-[0.18em]">
-          © {new Date().getFullYear()} Overflow Creative. All Rights Reserved.
-        </p>
-        <button
-          type="button"
-          onClick={onShowPrivacy}
-          className="text-xs text-zinc-400 font-semibold uppercase tracking-[0.18em] hover:text-white transition-colors"
-        >
-          Privacy
-        </button>
-      </div>
+      <FooterLegal />
     </footer>
   );
 }

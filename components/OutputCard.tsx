@@ -1,4 +1,4 @@
-import { Check, Copy, X } from "lucide-react";
+import { Check, Copy, X } from "./icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { ACCENT } from "@/lib/theme";
 
@@ -29,11 +29,11 @@ function SectionCopyButton({ text }: { text: string }) {
       title="Copy section"
     >
       {copyState === "copied" ? (
-        <Check className="size-3 text-emerald-400" aria-hidden />
+        <Check className="size-3 text-emerald-400" />
       ) : copyState === "failed" ? (
-        <X className="size-3 text-red-400" aria-hidden />
+        <X className="size-3 text-red-400" />
       ) : (
-        <Copy className="size-3" aria-hidden />
+        <Copy className="size-3" />
       )}
       {copyState === "copied" ? "Copied" : copyState === "failed" ? "Copy failed" : "Copy"}
     </button>

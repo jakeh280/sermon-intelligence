@@ -1,4 +1,4 @@
-import { Eye, EyeOff, History, Info } from "lucide-react";
+import { Eye, EyeOff, History, Info } from "./icons";
 
 export function SermonHeader({ isDemo, busy, onToggleDemo, onShowHistory }: {
   isDemo: boolean;
@@ -66,7 +66,7 @@ export function SermonHeader({ isDemo, busy, onToggleDemo, onShowHistory }: {
         role="note"
       >
         <div className="bg-[#0B6ED0]/10 p-2 rounded-xl shrink-0 h-fit">
-          <Info className="size-5 text-[#5A9FE8]" aria-hidden />
+          <Info className="size-5 text-[#5A9FE8]" />
         </div>
         <p className="text-base leading-7 text-zinc-400">
           Only have audio or video? Use a tool like{" "}

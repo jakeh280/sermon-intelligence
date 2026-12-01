@@ -1,6 +1,6 @@
 "use client";
 
-import { X } from "lucide-react";
+import { X } from "./icons";
 import { ModalFrame } from "@/components/ModalFrame";
 
 export function PrivacyDialog({ onClose }: { onClose: () => void }) {
@@ -20,7 +20,7 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
             aria-label="Close privacy information"
             data-dialog-initial-focus
           >
-            <X className="size-4" aria-hidden />
+            <X className="size-4" />
           </button>
         </div>
         <ul className="space-y-3 text-xs text-zinc-400 leading-relaxed">
