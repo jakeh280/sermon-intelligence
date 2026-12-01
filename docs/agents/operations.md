@@ -41,7 +41,10 @@ Deploy the Worker before deploying the health route.
 
 The runtime entry is `workers/abuse-limiter/entry.mjs`, which exports only the
 handler and a class extending `DurableObject`. `worker.mjs` handles HTTP routing
-and authentication. `requestBudget.mjs` handles admission and expiry in storage.
+and authentication. The Worker accepts GET for `/health/{production,preview}`
+and POST for `/consume/{production,preview}`. It rejects other paths and methods
+before checking the shared secret or accessing storage. `requestBudget.mjs`
+handles admission and expiry in storage.
 Exporting numeric constants directly from the configured entry
 fails Cloudflare startup, which Node tests alone did not detect. CI now starts
 Wrangler's real local runtime and checks authenticated health, non-consuming
@@ -54,10 +57,11 @@ minutes (GitHub schedules can be delayed), on manual dispatch, and after a
 successful production deployment. Deployment checks also run a complete analysis
 of a synthetic sermon and validate four output sections and three complete clips.
 The script is `scripts/check-production.ts`; run it with Node 24 and
-`--experimental-strip-types`, adding `--generate` for the full analysis. A failed
-probe fails the Actions run, using GitHub's workflow failure notification
-settings. Scheduled checks consume no Gemini quota or analysis allowance. This
-public repository's standard GitHub hosted runners are free.
+`--experimental-strip-types`, adding `--generate` for the full analysis. It
+uses the canonical site URL from `lib/site.ts`. A failed health probe skips
+generation and fails the Actions run, using GitHub's workflow failure
+notification settings. Scheduled checks consume no Gemini quota or analysis
+allowance. This public repository's standard GitHub hosted runners are free.
 
 Cloudflare's Security Events identified `bot_fight_mode` as the source of 403
 browser challenges for GitHub hosted runners. Free Bot Fight Mode cannot be
@@ -143,6 +147,11 @@ Chat matches the JSON media type exactly, accepts media type parameters, and ret
 
 The health and admission requests in `lib/sharedRateLimit.ts` share HTTPS URL
 validation and disable caching and redirects.
+
+`tests/chatRequest.test.ts` checks that validation and configuration failures
+stop before contacting the Worker, and that refused or unavailable admission
+stops before contacting Gemini. It checks the chat response body and retry
+headers for both per-address and sitewide refusals.
 
 The limiter receives only an HMAC digest of the address, never the raw address, transcript, or generated output. Address digests are deleted an hour after they are written, by a Durable Object alarm, so they do not linger after a quiet stretch; only active daily and monthly aggregate counts otherwise remain. Worker request logging is disabled. The Worker accepts only authenticated server POSTs; the shared secret is never exposed to browsers. Production and preview require the shared service configuration. Local development may omit it and retains the in-process proxy.
 
@@ -247,3 +256,7 @@ From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md
 
 - A15 (Jake): a failed generation still spends a limiter slot.
 - Jake: a pending file read can restore the upload after the demo opens.
+- The 2026-12-01 full npm audit flagged ESLint's transitive `cross-spawn@7.0.6`
+  for a Windows batch-file advisory. The production-only audit returned zero
+  findings. Dependabot owns the lockfile update.
+  [GitHub advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)

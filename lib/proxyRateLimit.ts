@@ -49,21 +49,6 @@ export function getClientIp(headers: HeaderReader): string {
   return ipv6Network64(address) ?? address;
 }
 
-function prune(timestamps: number[], now: number, windowMs: number): number[] {
-  return timestamps.filter((t) => now - t < windowMs);
-}
-
-/** Drops IPs with nothing left in the window, so the map doesn't grow forever. */
-function evictEmpty(
-  store: Map<string, number[]>,
-  now: number,
-  windowMs: number,
-): void {
-  for (const [ip, timestamps] of store) {
-    if (prune(timestamps, now, windowMs).length === 0) store.delete(ip);
-  }
-}
-
 type RateLimitResult =
   | { limited: false }
   | { limited: true; resetInMinutes: number };
@@ -80,9 +65,13 @@ export function checkAndRecord(
   windowMs: number,
   maxRequests: number,
 ): RateLimitResult {
-  evictEmpty(store, now, windowMs);
+  const inWindow = (timestamp: number) => now - timestamp < windowMs;
+  // Drop addresses with no recent hits without building a filtered list for each.
+  for (const [address, timestamps] of store) {
+    if (!timestamps.some(inWindow)) store.delete(address);
+  }
 
-  const existing = prune(store.get(ip) ?? [], now, windowMs);
+  const existing = (store.get(ip) ?? []).filter(inWindow);
 
   if (existing.length >= maxRequests) {
     store.set(ip, existing);

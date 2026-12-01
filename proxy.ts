@@ -1,4 +1,4 @@
-import { NextRequest, NextResponse } from "next/server";
+import { type NextRequest, NextResponse } from "next/server";
 import {
   BURST_MAX_REQUESTS,
   BURST_WINDOW_MS,
@@ -22,14 +22,12 @@ export function proxy(req: NextRequest) {
   );
 
   if (result.limited) {
-    const retryAfter = result.resetInMinutes * 60;
-    return new NextResponse(
-      JSON.stringify({ error: "Too many requests at once. Please wait a minute and try again." }),
+    return NextResponse.json(
+      { error: "Too many requests at once. Please wait a minute and try again." },
       {
         status: 429,
         headers: {
-          "Content-Type": "application/json",
-          "Retry-After": String(retryAfter),
+          "Retry-After": String(result.resetInMinutes * 60),
           "Cache-Control": "no-store",
         },
       },

@@ -38,10 +38,10 @@ export async function POST(req: Request) {
     const message = admission.status === 429
       ? rateLimitMessage(admission.retryAfter, admission.scope)
       : "Analysis is temporarily unavailable. Please try again in a minute.";
-    const response = jsonError(admission.status, message);
-    response.headers.set("Retry-After", String(admission.retryAfter));
-    response.headers.set("Cache-Control", "no-store");
-    return response;
+    return jsonError(admission.status, message, {
+      "Retry-After": String(admission.retryAfter),
+      "Cache-Control": "no-store",
+    });
   }
 
   try {
