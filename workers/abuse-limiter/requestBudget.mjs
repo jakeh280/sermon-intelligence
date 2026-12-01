@@ -1,5 +1,8 @@
 const WINDOW_MS = 3600000;
-// Per address within WINDOW_MS.
+// Per address within WINDOW_MS (the persistent hourly analysis allowance).
+// Raised from 5 on 2026-07-19: Gemini spend was $0.13 across 90 days against a
+// $5 monthly cap, so the old limit was throttling real users to protect against
+// a cost that never materialized.
 export const ADDRESS_LIMIT = 20;
 // Generous ceilings against many-address abuse; Google billing limits are the spending backstop.
 export const DAY_LIMIT = 2000;
