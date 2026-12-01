@@ -6,6 +6,7 @@ import {
   CLIP_FLOOR_SEC,
   CLIP_STEP,
   formatDurationSec,
+  type ClipRange,
 } from "@/lib/clipRange";
 
 const THUMB_CLASSES = [
@@ -16,24 +17,20 @@ const THUMB_CLASSES = [
 ].join(" ");
 
 export function DualClipRangeSlider({
-  clipMinSec,
-  clipMaxSec,
-  onMinChange,
-  onMaxChange,
+  range: { min: clipMinSec, max: clipMaxSec },
+  onChange,
 }: {
-  clipMinSec: number;
-  clipMaxSec: number;
-  onMinChange: (v: number) => void;
-  onMaxChange: (v: number) => void;
+  range: ClipRange;
+  onChange: (bound: keyof ClipRange, seconds: number) => void;
 }) {
-  const [activeThumb, setActiveThumb] = useState<"min" | "max" | null>(null);
+  const [activeThumb, setActiveThumb] = useState<keyof ClipRange | null>(null);
   const span = CLIP_CEIL_SEC - CLIP_FLOOR_SEC;
   const minPct = ((clipMinSec - CLIP_FLOOR_SEC) / span) * 100;
   const maxPct = ((clipMaxSec - CLIP_FLOOR_SEC) / span) * 100;
 
   const thumbs = [
-    { id: "min", label: "Minimum clip length", value: clipMinSec, change: onMinChange, idleLayer: "z-20" },
-    { id: "max", label: "Maximum clip length", value: clipMaxSec, change: onMaxChange, idleLayer: "z-10" },
+    { id: "min", label: "Minimum clip length", value: clipMinSec, idleLayer: "z-20" },
+    { id: "max", label: "Maximum clip length", value: clipMaxSec, idleLayer: "z-10" },
   ] as const;
   const releaseThumb = () => setActiveThumb(null);
 
@@ -63,7 +60,7 @@ export function DualClipRangeSlider({
           }}
           aria-hidden
         />
-        {thumbs.map(({ id, label, value, change, idleLayer }) => (
+        {thumbs.map(({ id, label, value, idleLayer }) => (
           <input
             key={id}
             type="range"
@@ -77,7 +74,7 @@ export function DualClipRangeSlider({
             onMouseLeave={releaseThumb}
             onTouchStart={() => setActiveThumb(id)}
             onTouchEnd={releaseThumb}
-            onChange={(event) => change(Number(event.target.value))}
+            onChange={(event) => onChange(id, Number(event.target.value))}
             className={`${THUMB_CLASSES} ${activeThumb === id ? "z-30" : idleLayer}`}
             style={{ WebkitAppearance: "none" }}
           />

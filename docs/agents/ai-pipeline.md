@@ -84,6 +84,10 @@ notice below Generate.
 - Step: 5 seconds (snapped to nearest 5)
 - Dual-handle range input with visual progress bar
 
+The slider stores both bounds together. An edit snaps the moved thumb and
+moves the other thumb only if the two would cross. Loading a saved result
+restores its stored bounds directly.
+
 ```typescript
 function snapClipSec(n: number): number {
   const r = Math.round(n / CLIP_STEP) * CLIP_STEP;
@@ -131,7 +135,8 @@ whose heading and body arrived but didn't resolve to 3 fully-fielded clips).
 Never run it mid stream: a partial stream is legitimately missing sections.
 
 The AI response is received as a stream, then held until it is complete so
-generated clip times cannot be copied before source verification. The client
+generated clip times cannot be copied before source verification. The results
+grid shows a single loading view while it waits for that text. The client
 matches each clip quote uniquely against normalized transcript segments and
 replaces model supplied clip timing with the preceding source marker. When a
 quote covers complete source segments with explicit end boundaries, the source

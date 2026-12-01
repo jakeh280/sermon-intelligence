@@ -12,7 +12,7 @@ import {
 import { SermonHeader } from "@/components/SermonHeader";
 import { TranscriptForm } from "@/components/TranscriptForm";
 import { isAiLimitError, streamChatResponse } from "@/lib/chatStream";
-import { snapClipSec } from "@/lib/clipRange";
+import { CLIP_FLOOR_SEC, updateClipRange, type ClipRange } from "@/lib/clipRange";
 import type { HistoryItem } from "@/lib/history";
 import {
   clearStoredHistory,
@@ -40,18 +40,17 @@ const FULL_COPY_ATTRIBUTION =
 // The interactive tool. app/page.tsx renders the static shell, FAQ and footer
 // on the server around it.
 export function SermonApp() {
-  const inputRef = useRef<HTMLInputElement>(null);
   const strategyOutputRef = useRef<HTMLDivElement>(null);
   const [inputMode, setInputMode] = useState<"upload" | "paste">("upload");
   const [dragActive, setDragActive] = useState(false);
   const [fileName, setFileName] = useState<string | null>(null);
   const [uploadedText, setUploadedText] = useState("");
   const [pastedText, setPastedText] = useState("");
-  const [clipMinSec, setClipMinSec] = useState(15);
-  const [clipMaxSec, setClipMaxSec] = useState(120);
+  const [clipRange, setClipRange] = useState<ClipRange>({ min: CLIP_FLOOR_SEC, max: 120 });
   const [processingLabel, setProcessingLabel] = useState("");
   const [output, setOutput] = useState("");
   const [status, setStatus] = useState<"idle" | "loading" | "error">("idle");
+  const streaming = status === "loading";
   // FileReader callbacks need the current status when they finish.
   const statusRef = useRef(status);
   useEffect(() => {
@@ -101,10 +100,9 @@ export function SermonApp() {
   };
 
   const loadFromHistory = (item: HistoryItem) => {
-    if (status === "loading") return;
+    if (streaming) return;
     setOutput(item.output);
-    setClipMinSec(item.clipMinSec);
-    setClipMaxSec(item.clipMaxSec);
+    setClipRange({ min: item.clipMinSec, max: item.clipMaxSec });
     setProcessingLabel(item.label);
     setShowHistory(false);
     resetResultState(false);
@@ -117,16 +115,8 @@ export function SermonApp() {
     setOutputIssues(empty ? [] : issues);
   };
 
-  const applyClipMin = useCallback((raw: number) => {
-    const v = snapClipSec(raw);
-    setClipMinSec(v);
-    setClipMaxSec((m) => (m < v ? v : m));
-  }, []);
-
-  const applyClipMax = useCallback((raw: number) => {
-    const v = snapClipSec(raw);
-    setClipMaxSec(v);
-    setClipMinSec((m) => (m > v ? v : m));
+  const applyClipRange = useCallback((bound: keyof ClipRange, seconds: number) => {
+    setClipRange((range) => updateClipRange(range, bound, seconds));
   }, []);
 
   // Abort superseded requests and ignore their pending state updates.
@@ -178,7 +168,6 @@ export function SermonApp() {
         setOutput(verified);
         saveToHistory(label, verified, minSec, maxSec);
         setOutputIssues(issues);
-        setLimitNotice(null);
         setStatus("idle");
       } catch (e) {
         if (!isCurrent()) return;
@@ -252,7 +241,7 @@ export function SermonApp() {
     [],
   );
 
-  const copyOutput = useCallback(async () => {
+  const copyOutput = async () => {
     if (!output.trim()) return;
     try {
       await navigator.clipboard.writeText(
@@ -264,7 +253,7 @@ export function SermonApp() {
       setErrorMessage("Could not copy to clipboard.");
       setStatus("error");
     }
-  }, [output]);
+  };
 
   const stopGeneration = useCallback(() => {
     generationIdRef.current += 1;
@@ -288,7 +277,6 @@ export function SermonApp() {
     setUploadedText("");
     setPastedText("");
     setCopied(false);
-    if (inputRef.current) inputRef.current.value = "";
     window.scrollTo({ top: 0, behavior: "smooth" });
   }, [cancelGeneration]);
 
@@ -328,8 +316,8 @@ export function SermonApp() {
 
   const currentText = inputMode === "paste" ? pastedText : uploadedText;
 
-  const handleGenerate = useCallback(() => {
-    if (status === "loading") return;
+  const handleGenerate = () => {
+    if (streaming) return;
 
     setLimitNotice(null);
 
@@ -352,18 +340,9 @@ export function SermonApp() {
       inputMode === "upload"
         ? fileName ?? "File Upload"
         : `Pasted Text (${trimmed.split(/\s+/).length} words)`;
-    void runWithText(trimmed, label, clipMinSec, clipMaxSec);
-  }, [
-    clipMaxSec,
-    clipMinSec,
-    currentText,
-    fileName,
-    inputMode,
-    runWithText,
-    status,
-  ]);
+    void runWithText(trimmed, label, clipRange.min, clipRange.max);
+  };
 
-  const streaming = status === "loading";
   const showBento = output.trim().length > 0 || streaming;
 
   return (
@@ -389,9 +368,8 @@ export function SermonApp() {
             </div>
           )}
 
-          {status !== "loading" && (
+          {!streaming && (
             <TranscriptForm
-              inputRef={inputRef}
               inputMode={inputMode}
               onInputMode={setInputMode}
               dragActive={dragActive}
@@ -401,16 +379,14 @@ export function SermonApp() {
               currentText={currentText}
               pastedText={pastedText}
               onPaste={setPastedText}
-              clipMinSec={clipMinSec}
-              clipMaxSec={clipMaxSec}
-              onMinChange={applyClipMin}
-              onMaxChange={applyClipMax}
+              clipRange={clipRange}
+              onClipRangeChange={applyClipRange}
               errorMessage={status === "error" ? errorMessage : null}
               onGenerate={handleGenerate}
             />
           )}
 
-          {status === "loading" && (
+          {streaming && (
             <div
               className="flex flex-col items-center justify-center gap-6 rounded-3xl border border-white/10 bg-white/5 py-24 px-6 text-center backdrop-blur-3xl animate-in zoom-in-95 duration-500"
               aria-live="polite"
@@ -455,7 +431,7 @@ export function SermonApp() {
           onDelete={deleteHistoryItem}
           onClear={clearHistory}
           onClose={() => setShowHistory(false)}
-          busy={status === "loading"}
+          busy={streaming}
         />
       )}
     </>
