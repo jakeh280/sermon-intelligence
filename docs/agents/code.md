@@ -80,7 +80,7 @@ sermon-intelligence/
 
 ### State Management
 - React hooks only (no external state library)
-- `useCallback` for function stability
+- Use `useCallback` when a consumer relies on a stable function identity.
 - `useMemo` for expensive parsing (output sections, clip options)
 - `useRef` for file input and slider refs
 

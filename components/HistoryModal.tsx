@@ -30,7 +30,7 @@ export function HistoryModal({
     <ModalFrame
       onClose={onClose}
       titleId="history-dialog-title"
-      panelClassName="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-3xl animate-in zoom-in-95 duration-200"
+      panelClassName="relative w-full max-w-md overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 duration-200"
     >
         <header className="flex items-center justify-between p-4 border-b border-white/5">
           <h3 id="history-dialog-title" className="text-base font-bold text-white flex items-center gap-2">

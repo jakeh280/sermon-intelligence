@@ -172,6 +172,9 @@ Uses browser `localStorage`:
 - Each item: id, timestamp, label, full output, clip min/max settings
 - Accessible via "History" button in header
 
+Reads skip malformed records and stop after collecting ten valid entries in
+stored order.
+
 Public share links, server-side output storage, and output feedback are
 intentionally deferred. Do not add them without first deciding retention,
 deletion, privacy disclosure, and abuse-protection requirements.

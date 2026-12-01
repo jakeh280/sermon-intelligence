@@ -91,7 +91,7 @@ export function ModalFrame({
   return (
     <div
       className={[
-        "fixed inset-0 z-50 flex justify-center bg-black/60 p-4 backdrop-blur-sm animate-in fade-in duration-200",
+        "fixed inset-0 z-50 flex justify-center bg-black/60 p-4 backdrop-blur-sm duration-200",
         align === "bottom"
           ? "items-end pb-8 sm:items-center"
           : "items-center",
