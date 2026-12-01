@@ -9,7 +9,7 @@ export function PrivacyDialog({ onClose }: { onClose: () => void }) {
       onClose={onClose}
       titleId="privacy-dialog-title"
       align="bottom"
-      panelClassName="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl animate-in zoom-in-95 duration-200"
+      panelClassName="w-full max-w-sm rounded-2xl border border-white/10 bg-zinc-950 p-6 shadow-2xl duration-200"
     >
         <div className="mb-4 flex items-center justify-between">
           <h3 id="privacy-dialog-title" className="text-sm font-bold text-white">Privacy</h3>

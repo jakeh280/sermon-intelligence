@@ -10,7 +10,6 @@ function SectionCopyButton({ text }: { text: string }) {
   useEffect(() => () => window.clearTimeout(resetTimer.current), []);
 
   const handleCopy = async () => {
-    if (!text) return;
     try {
       await navigator.clipboard.writeText(text);
       setCopyState("copied");
@@ -46,19 +45,19 @@ export function OutputCard({
   title,
   body,
   wide = false,
-  enterClassName = "slide-in-from-bottom-2 duration-500",
+  transitionClassName = "duration-500",
   children,
 }: BentoSection & {
   wide?: boolean;
-  enterClassName?: string;
+  transitionClassName?: string;
   children: ReactNode;
 }) {
   return (
     <article
       className={[
-        "flex min-h-[8rem] flex-col rounded-xl border border-white/5 bg-zinc-900/40 shadow-2xl backdrop-blur-xl transition-all hover:border-white/10 hover:shadow-indigo-500/5 animate-in fade-in",
+        "flex min-h-[8rem] flex-col rounded-xl border border-white/5 bg-zinc-900/40 shadow-2xl backdrop-blur-xl transition-all hover:border-white/10 hover:shadow-indigo-500/5",
         wide ? "p-6" : "p-5",
-        enterClassName,
+        transitionClassName,
         wide ? "col-span-1 md:col-span-2" : "col-span-1",
       ].join(" ")}
     >

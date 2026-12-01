@@ -28,7 +28,7 @@ function SectionCard({ title, body }: BentoSection) {
       title={title}
       body={body}
       wide={isTitles || isClips}
-      enterClassName={isClips ? "slide-in-from-bottom-4 duration-700" : undefined}
+      transitionClassName={isClips ? "duration-700" : undefined}
     >
       {parsed && showClipGrid ? (
         <ClipOptions preamble={parsed.preamble} clips={parsed.clips} />

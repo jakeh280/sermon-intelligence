@@ -15,6 +15,10 @@ export const SITE_NAME = "Sermon Intelligence";
 export const SITE_DESCRIPTION =
   "Turn a sermon transcript into YouTube titles, a publish ready description, chapter markers, and social clip suggestions. Free for church media teams.";
 
+export function serializeJsonLd(data: Record<string, unknown>): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c");
+}
+
 /**
  * WebApplication rather than WebSite: this is a tool, not a content site, and
  * the free price is the main thing worth stating to an answer engine.

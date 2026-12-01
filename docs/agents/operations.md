@@ -172,6 +172,9 @@ Uses browser `localStorage`:
 - Each item: id, timestamp, label, full output, clip min/max settings
 - Accessible via "History" button in header
 
+Reads skip malformed records and stop after collecting ten valid entries in
+stored order.
+
 Public share links, server-side output storage, and output feedback are
 intentionally deferred. Do not add them without first deciding retention,
 deletion, privacy disclosure, and abuse-protection requirements.
@@ -259,6 +262,9 @@ From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md
 
 - A15 (Jake): a failed generation still spends a limiter slot.
 - Jake: a pending file read can restore the upload after the demo opens.
+- Jake: if the browser blocks access to localStorage, new results are kept in
+  memory and disappear on reload. Decide whether to show the existing history
+  save notice in this case.
 - Jake: caption normalization accepts out-of-range clock fields such as a
   minute of `60`. The resulting tag enables the timed prompt, but clip
   verification rejects that clock. Decide whether to treat these captions as

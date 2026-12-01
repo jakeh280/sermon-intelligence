@@ -42,7 +42,7 @@ export function TranscriptForm({
   };
 
   return (
-    <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
+    <div className="space-y-8 duration-500">
       <div className="flex justify-center">
         <div className="inline-flex p-1.5 rounded-2xl bg-white/5 border border-white/5 backdrop-blur-xl">
           {INPUT_MODES.map(([mode, label]) => (
@@ -165,7 +165,7 @@ export function TranscriptForm({
         <div className="flex flex-col gap-4">
           {errorMessage && (
             <div
-              className="rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-4 text-center animate-in shake duration-500"
+              className="rounded-2xl border border-red-500/20 bg-red-500/5 px-6 py-4 text-center duration-500"
               role="alert"
             >
               <p className="text-sm font-bold text-red-200/90 flex items-center justify-center gap-2">

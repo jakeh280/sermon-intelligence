@@ -80,7 +80,7 @@ sermon-intelligence/
 
 ### State Management
 - React hooks only (no external state library)
-- `useCallback` for function stability
+- Use `useCallback` when a consumer relies on a stable function identity.
 - `useMemo` for expensive parsing (output sections, clip options)
 - `useRef` for file input and slider refs
 
@@ -101,6 +101,13 @@ React-Markdown with custom component overrides (`components/markdownComponents.t
 - Headings reduced to `<h4>` for hierarchy
 - Code blocks and blockquotes styled with Tailwind
 - Tables with borders and hover effects
+- `tests/markdownRendering.test.ts` checks both component maps for HTML
+  escaping, image omission, and safe link rendering.
+
+### Structured Data
+
+The layout and FAQ render JSON-LD with `serializeJsonLd` from `lib/site.ts`.
+It escapes less-than signs so data cannot close the script element.
 
 ---
 

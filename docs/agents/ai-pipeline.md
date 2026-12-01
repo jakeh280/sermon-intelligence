@@ -171,7 +171,6 @@ button in `components/OutputCard.tsx`. The three layouts are:
 All cards:
 - Display the completed, checked response
 - Include copy-to-clipboard
-- Animate in with `fade-in slide-in-from-bottom`
 - Support full Markdown formatting
 
 The full-output copy action appends a single attribution line linking to

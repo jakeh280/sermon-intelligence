@@ -2,7 +2,7 @@
 
 import { Clock, Loader2 } from "./icons";
 import dynamic from "next/dynamic";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import {
   loadDemoContent,
   loadHistoryModal,
@@ -69,7 +69,7 @@ export function SermonApp() {
   const [isDemo, setIsDemo] = useState(false);
 
   // Keep the history dialog in sync with what storage could save.
-  const saveToHistory = useCallback((label: string, text: string, min: number, max: number) => {
+  function saveToHistory(label: string, text: string, min: number, max: number) {
     const newItem: HistoryItem = {
       id: createHistoryId(),
       timestamp: Date.now(),
@@ -83,7 +83,7 @@ export function SermonApp() {
       setHistorySaveFailed(result[0]?.id !== newItem.id);
       return result;
     });
-  }, []);
+  }
 
   const deleteHistoryItem = (id: string) => {
     setHistory((prev) =>
@@ -115,131 +115,120 @@ export function SermonApp() {
     setOutputIssues(empty ? [] : issues);
   };
 
-  const applyClipRange = useCallback((bound: keyof ClipRange, seconds: number) => {
+  const applyClipRange = (bound: keyof ClipRange, seconds: number) => {
     setClipRange((range) => updateClipRange(range, bound, seconds));
-  }, []);
+  };
 
   // Abort superseded requests and ignore their pending state updates.
   const generationIdRef = useRef(0);
   const activeControllerRef = useRef<AbortController | null>(null);
 
-  const resetResultState = useCallback((isDemo: boolean) => {
+  function resetResultState(isDemo: boolean) {
     setErrorMessage(null);
     setLimitNotice(null);
     setOutputIssues([]);
     setHistorySaveFailed(false);
     setIsDemo(isDemo);
-  }, []);
+  }
 
-  const runWithText = useCallback(
-    async (
-      text: string,
-      label: string,
-      minSec: number,
-      maxSec: number,
-    ) => {
-      activeControllerRef.current?.abort();
-      const controller = new AbortController();
-      activeControllerRef.current = controller;
+  async function runWithText(text: string, label: string, minSec: number, maxSec: number) {
+    activeControllerRef.current?.abort();
+    const controller = new AbortController();
+    activeControllerRef.current = controller;
 
-      const generationId = (generationIdRef.current += 1);
-      const isCurrent = () => generationIdRef.current === generationId;
+    const generationId = (generationIdRef.current += 1);
+    const isCurrent = () => generationIdRef.current === generationId;
 
-      setProcessingLabel(label);
-      setOutput("");
-      resetResultState(false);
-      setStatus("loading");
+    setProcessingLabel(label);
+    setOutput("");
+    resetResultState(false);
+    setStatus("loading");
 
-      try {
-        const result = await streamChatResponse(text, minSec, maxSec, controller);
+    try {
+      const result = await streamChatResponse(text, minSec, maxSec, controller);
 
-        if (!isCurrent()) return;
+      if (!isCurrent()) return;
 
-        const issues = describeOutputIssues(result);
-        const empty = issues.find((issue) => issue.code === "empty");
-        if (empty) {
-          setOutput("");
-          setStatus("error");
-          setErrorMessage(empty.message);
-          return;
-        }
-
-        const verified = verifyClipTiming(result, text);
-        setOutput(verified);
-        saveToHistory(label, verified, minSec, maxSec);
-        setOutputIssues(issues);
-        setStatus("idle");
-      } catch (e) {
-        if (!isCurrent()) return;
-        if (isAiLimitError(e)) {
-          setLimitNotice(e.message);
-          setErrorMessage(null);
-          setStatus("idle");
-          return;
-        }
+      const issues = describeOutputIssues(result);
+      const empty = issues.find((issue) => issue.code === "empty");
+      if (empty) {
+        setOutput("");
         setStatus("error");
-        setErrorMessage(describeRequestFailure(e));
-      } finally {
-        if (activeControllerRef.current === controller) {
-          activeControllerRef.current = null;
-        }
+        setErrorMessage(empty.message);
+        return;
       }
-    },
-    [resetResultState, saveToHistory],
-  );
+
+      const verified = verifyClipTiming(result, text);
+      setOutput(verified);
+      saveToHistory(label, verified, minSec, maxSec);
+      setOutputIssues(issues);
+      setStatus("idle");
+    } catch (e) {
+      if (!isCurrent()) return;
+      if (isAiLimitError(e)) {
+        setLimitNotice(e.message);
+        setErrorMessage(null);
+        setStatus("idle");
+        return;
+      }
+      setStatus("error");
+      setErrorMessage(describeRequestFailure(e));
+    } finally {
+      if (activeControllerRef.current === controller) {
+        activeControllerRef.current = null;
+      }
+    }
+  }
 
   // Ignore any file read superseded by a newer selection.
   const fileReadIdRef = useRef(0);
 
-  const handleFiles = useCallback(
-    (files: FileList) => {
-      const file = files[0];
-      if (!file) return;
+  function handleFiles(files: FileList) {
+    const file = files[0];
+    if (!file) return;
 
-      const readId = (fileReadIdRef.current += 1);
-      const isCurrentRead = () => fileReadIdRef.current === readId;
+    const readId = (fileReadIdRef.current += 1);
+    const isCurrentRead = () => fileReadIdRef.current === readId;
 
-      const fileProblem = describeFileProblem(file);
-      if (fileProblem) {
-        setStatus("error");
-        setErrorMessage(fileProblem);
+    const fileProblem = describeFileProblem(file);
+    if (fileProblem) {
+      setStatus("error");
+      setErrorMessage(fileProblem);
+      return;
+    }
+
+    const reader = new FileReader();
+    reader.onload = () => {
+      if (!isCurrentRead()) return;
+
+      // Read as bytes rather than text so a byte order mark can pick the
+      // encoding. Windows transcript exports are still often UTF-16.
+      const buffer =
+        reader.result instanceof ArrayBuffer ? reader.result : new ArrayBuffer(0);
+      const text = decodeTranscriptBytes(new Uint8Array(buffer));
+
+      const textProblem = describeTranscriptProblem(text, "upload");
+      if (textProblem) {
+        setFileName(null);
+        setUploadedText("");
+        setErrorMessage(textProblem);
+        // A read can update the file while a generation keeps its loading status.
+        if (statusRef.current !== "loading") setStatus("error");
         return;
       }
 
-      const reader = new FileReader();
-      reader.onload = () => {
-        if (!isCurrentRead()) return;
-
-        // Read as bytes rather than text so a byte order mark can pick the
-        // encoding. Windows transcript exports are still often UTF-16.
-        const buffer =
-          reader.result instanceof ArrayBuffer ? reader.result : new ArrayBuffer(0);
-        const text = decodeTranscriptBytes(new Uint8Array(buffer));
-
-        const textProblem = describeTranscriptProblem(text, "upload");
-        if (textProblem) {
-          setFileName(null);
-          setUploadedText("");
-          setErrorMessage(textProblem);
-          // A read can update the file while a generation keeps its loading status.
-          if (statusRef.current !== "loading") setStatus("error");
-          return;
-        }
-
-        setFileName(file.name);
-        setUploadedText(text);
-        setErrorMessage(null);
-        if (statusRef.current !== "loading") setStatus("idle");
-      };
-      reader.onerror = () => {
-        if (!isCurrentRead()) return;
-        setErrorMessage("Could not read that file.");
-        if (statusRef.current !== "loading") setStatus("error");
-      };
-      reader.readAsArrayBuffer(file);
-    },
-    [],
-  );
+      setFileName(file.name);
+      setUploadedText(text);
+      setErrorMessage(null);
+      if (statusRef.current !== "loading") setStatus("idle");
+    };
+    reader.onerror = () => {
+      if (!isCurrentRead()) return;
+      setErrorMessage("Could not read that file.");
+      if (statusRef.current !== "loading") setStatus("error");
+    };
+    reader.readAsArrayBuffer(file);
+  }
 
   const copyOutput = async () => {
     if (!output.trim()) return;
@@ -255,32 +244,28 @@ export function SermonApp() {
     }
   };
 
-  const stopGeneration = useCallback(() => {
+  // Stops a generation in progress but keeps the transcript, so the user can
+  // change the clip range and generate again without re-uploading.
+  const cancelGeneration = () => {
     generationIdRef.current += 1;
     activeControllerRef.current?.abort();
     activeControllerRef.current = null;
-  }, []);
-
-  // Stops a generation in progress but keeps the transcript, so the user can
-  // change the clip range and generate again without re-uploading.
-  const cancelGeneration = useCallback(() => {
-    stopGeneration();
     setOutput("");
     setProcessingLabel("");
     resetResultState(false);
     setStatus("idle");
-  }, [resetResultState, stopGeneration]);
+  };
 
-  const analyzeAnotherSermon = useCallback(() => {
+  const analyzeAnotherSermon = () => {
     cancelGeneration();
     setFileName(null);
     setUploadedText("");
     setPastedText("");
     setCopied(false);
     window.scrollTo({ top: 0, behavior: "smooth" });
-  }, [cancelGeneration]);
+  };
 
-  const viewDemo = useCallback(async () => {
+  const viewDemo = async () => {
     const busy = () => statusRef.current === "loading";
     if (busy()) return;
     const { DEMO_LABEL, DEMO_OUTPUT } = await loadDemoContent();
@@ -294,7 +279,7 @@ export function SermonApp() {
     resetResultState(true);
     setStatus("idle");
     setCopied(false);
-  }, [resetResultState]);
+  };
 
   // Prefetch the results, history, demo and Markdown chunks off the critical
   // path, so they are ready before anyone can produce output.
@@ -358,7 +343,7 @@ export function SermonApp() {
         <section className="flex flex-col gap-8">
           {limitNotice && (
             <div
-              className="rounded-2xl border border-amber-500/20 bg-amber-500/5 px-6 py-4 text-center backdrop-blur-md animate-in slide-in-from-top-2"
+              className="rounded-2xl border border-amber-500/20 bg-amber-500/5 px-6 py-4 text-center backdrop-blur-md"
               role="status"
             >
               <p className="text-sm font-semibold text-amber-200/90 flex items-center justify-center gap-2">
@@ -388,7 +373,7 @@ export function SermonApp() {
 
           {streaming && (
             <div
-              className="flex flex-col items-center justify-center gap-6 rounded-3xl border border-white/10 bg-white/5 py-24 px-6 text-center backdrop-blur-3xl animate-in zoom-in-95 duration-500"
+              className="flex flex-col items-center justify-center gap-6 rounded-3xl border border-white/10 bg-white/5 py-24 px-6 text-center backdrop-blur-3xl duration-500"
               aria-live="polite"
               aria-busy="true"
             >
