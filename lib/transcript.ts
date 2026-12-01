@@ -1,10 +1,8 @@
 import { normalizeCaptions } from "./captionTranscript.ts";
 
 // Editors export frames with a colon or semicolon and milliseconds with a dot or comma.
-const TIMECODE = String.raw`\d{2}:\d{2}:\d{2}(?:[:;]\d{2}|[.,]\d{3})`;
-const PREMIERE_RANGE = new RegExp(`^(${TIMECODE})\\s+-\\s+(${TIMECODE})$`);
-
-const TIMECODE_PARTS = /^(\d{2}:\d{2}:\d{2})([:;.,])(\d{2,3})$/;
+const TIMECODE = String.raw`(\d{2}:\d{2}:\d{2})(?:[:;](\d{2})|[.,]\d{3})`;
+const PREMIERE_RANGE = new RegExp(String.raw`^${TIMECODE}\s+-\s+${TIMECODE}$`);
 
 // DaVinci Resolve wraps the same range in square brackets.
 function premiereRange(line: string): RegExpMatchArray | null {
@@ -14,14 +12,6 @@ function premiereRange(line: string): RegExpMatchArray | null {
       ? trimmed.slice(1, -1).trim()
       : trimmed;
   return unwrapped.match(PREMIERE_RANGE);
-}
-
-function toPromptTag(timecode: string): string {
-  const match = timecode.match(TIMECODE_PARTS);
-  if (!match) return `[${timecode}]`;
-  const [, clock, separator, subsecond] = match;
-  const frames = separator === ":" || separator === ";" ? subsecond : "00";
-  return `[${clock}:${frames}]`;
 }
 
 /** Premiere leaves unattributed blocks labelled "Unknown", sometimes with a colon. */
@@ -38,7 +28,8 @@ function normalizeEditorRanges(lines: string[]): string | null {
     const match = premiereRange(line);
     if (match) {
       output ??= lines.slice(0, index);
-      output.push(toPromptTag(match[1]));
+      const [, clock, frames = "00"] = match;
+      output.push(`[${clock}:${frames}]`);
       awaitingSpeaker = true;
       continue;
     }

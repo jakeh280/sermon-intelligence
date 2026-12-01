@@ -51,7 +51,8 @@ export const ACCEPTED_EXTENSIONS = [".txt", ".srt", ".vtt"] as const;
 
 - **Premiere ranges** (`hh:mm:ss:ff - hh:mm:ss:ff`), including drop frame
   semicolons and millisecond variants. `Unknown` speaker labels are dropped;
-  named speakers are kept.
+  named speakers are kept. The range match captures the start clock and any
+  frame digits directly.
 - **DaVinci Resolve ranges** are the same shape wrapped in one pair of square
   brackets (`[hh:mm:ss:ff - hh:mm:ss:ff]`), with the sentence starting on the
   very next line and no speaker line at all. The bracket pair is stripped

@@ -259,6 +259,10 @@ From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md
 
 - A15 (Jake): a failed generation still spends a limiter slot.
 - Jake: a pending file read can restore the upload after the demo opens.
+- Jake: caption normalization accepts out-of-range clock fields such as a
+  minute of `60`. The resulting tag enables the timed prompt, but clip
+  verification rejects that clock. Decide whether to treat these captions as
+  untimed input.
 - The 2026-12-01 full npm audit flagged ESLint's transitive `cross-spawn@7.0.6`
   for a Windows batch-file advisory. The production-only audit returned zero
   findings. Dependabot owns the lockfile update.
