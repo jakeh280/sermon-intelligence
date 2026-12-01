@@ -1,5 +1,6 @@
 import { Check, FileUp, TriangleAlert, X } from "./icons";
-import { useMemo, type RefObject } from "react";
+import { useMemo, useRef, type DragEvent } from "react";
+import type { ClipRange } from "@/lib/clipRange";
 import { hasTimestampTags, normalizeTranscript } from "@/lib/transcript";
 import { ACCEPTED_EXTENSIONS } from "@/lib/transcriptInput";
 import { DualClipRangeSlider } from "./ClipRangeSlider";
@@ -11,11 +12,9 @@ const INPUT_MODES = [["upload", "File Drop"], ["paste", "Direct Paste"]] as cons
 type InputMode = (typeof INPUT_MODES)[number][0];
 
 export function TranscriptForm({
-  inputRef, inputMode, onInputMode, dragActive, onDragActive, fileName, onFiles,
-  currentText, pastedText, onPaste, clipMinSec, clipMaxSec, onMinChange,
-  onMaxChange, errorMessage, onGenerate,
+  inputMode, onInputMode, dragActive, onDragActive, fileName, onFiles,
+  currentText, pastedText, onPaste, clipRange, onClipRangeChange, errorMessage, onGenerate,
 }: {
-  inputRef: RefObject<HTMLInputElement | null>;
   inputMode: InputMode;
   onInputMode: (mode: InputMode) => void;
   dragActive: boolean;
@@ -25,17 +24,22 @@ export function TranscriptForm({
   currentText: string;
   pastedText: string;
   onPaste: (text: string) => void;
-  clipMinSec: number;
-  clipMaxSec: number;
-  onMinChange: (seconds: number) => void;
-  onMaxChange: (seconds: number) => void;
+  clipRange: ClipRange;
+  onClipRangeChange: (bound: keyof ClipRange, seconds: number) => void;
   errorMessage: string | null;
   onGenerate: () => void;
 }) {
+  const inputRef = useRef<HTMLInputElement>(null);
   const missingTimestamps = useMemo(() => {
     const trimmed = currentText.trim();
     return trimmed ? !hasTimestampTags(normalizeTranscript(trimmed)) : false;
   }, [currentText]);
+
+  const openFilePicker = () => inputRef.current?.click();
+  const highlightDropZone = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    onDragActive(true);
+  };
 
   return (
     <div className="space-y-8 animate-in fade-in slide-in-from-bottom-2 duration-500">
@@ -82,18 +86,18 @@ export function TranscriptForm({
             onKeyDown={(e) => {
               if (e.key === "Enter" || e.key === " ") {
                 e.preventDefault();
-                inputRef.current?.click();
+                openFilePicker();
               }
             }}
-            onDragEnter={(e) => { e.preventDefault(); onDragActive(true); }}
-            onDragOver={(e) => { e.preventDefault(); onDragActive(true); }}
+            onDragEnter={highlightDropZone}
+            onDragOver={highlightDropZone}
             onDragLeave={(e) => { e.preventDefault(); onDragActive(false); }}
             onDrop={(e) => {
               e.preventDefault();
               onDragActive(false);
               onFiles(e.dataTransfer.files);
             }}
-            onClick={() => inputRef.current?.click()}
+            onClick={openFilePicker}
             className={[
               "cursor-pointer rounded-3xl border-2 border-dashed px-8 py-20 text-center transition-all duration-300",
               dragActive
@@ -153,10 +157,8 @@ export function TranscriptForm({
       <div className="flex flex-col gap-6">
         <div className="flex flex-col justify-center space-y-4 rounded-3xl border border-white/5 bg-white/5 px-6 py-6 backdrop-blur-xl shadow-2xl">
           <DualClipRangeSlider
-            clipMinSec={clipMinSec}
-            clipMaxSec={clipMaxSec}
-            onMinChange={onMinChange}
-            onMaxChange={onMaxChange}
+            range={clipRange}
+            onChange={onClipRangeChange}
           />
         </div>
 

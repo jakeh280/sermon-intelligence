@@ -2,9 +2,22 @@ export const CLIP_FLOOR_SEC = 15;
 export const CLIP_CEIL_SEC = 600;
 export const CLIP_STEP = 5;
 
+export type ClipRange = { min: number; max: number };
+
 export function snapClipSec(value: number): number {
   const rounded = Math.round(value / CLIP_STEP) * CLIP_STEP;
   return Math.min(CLIP_CEIL_SEC, Math.max(CLIP_FLOOR_SEC, rounded));
+}
+
+export function updateClipRange(
+  range: ClipRange,
+  bound: keyof ClipRange,
+  rawSeconds: number,
+): ClipRange {
+  const seconds = snapClipSec(rawSeconds);
+  return bound === "min"
+    ? { min: seconds, max: Math.max(range.max, seconds) }
+    : { min: Math.min(range.min, seconds), max: seconds };
 }
 
 export function parseClipBounds(

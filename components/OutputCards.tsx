@@ -8,13 +8,13 @@ import { parseClipOptions } from "@/lib/clipParsing";
 import { canonicalSectionTitle, type BentoSection } from "@/lib/sectionParsing";
 import { ACCENT } from "@/lib/theme";
 import { ClipOptions } from "./ClipOptions";
-import { OutputCard, type OutputCardProps } from "./OutputCard";
+import { OutputCard } from "./OutputCard";
 import { markdownComponents, titleMarkdownComponents } from "./markdownComponents";
 import { loadMarkdown } from "./lazyParts";
 
 const Markdown = dynamic(loadMarkdown);
 
-function SectionCard({ title, body, streaming }: OutputCardProps) {
+function SectionCard({ title, body }: BentoSection) {
   const kind = canonicalSectionTitle(title);
   const isTitles = kind === "Titles";
   const isClips = kind === "Clips";
@@ -27,7 +27,6 @@ function SectionCard({ title, body, streaming }: OutputCardProps) {
     <OutputCard
       title={title}
       body={body}
-      streaming={streaming}
       wide={isTitles || isClips}
       enterClassName={isClips ? "slide-in-from-bottom-4 duration-700" : undefined}
     >
@@ -38,33 +37,12 @@ function SectionCard({ title, body, streaming }: OutputCardProps) {
           ? "min-w-0 flex-1 whitespace-pre-wrap text-zinc-300 w-full"
           : "min-w-0 flex-1 whitespace-pre-wrap text-zinc-300"
         }>
-          {body ? (
+          {body && (
             <Markdown components={isTitles ? titleMarkdownComponents : markdownComponents}>{body}</Markdown>
-          ) : streaming ? (
-            <SectionPlaceholder kind={kind} />
-          ) : null}
+          )}
         </div>
       )}
     </OutputCard>
-  );
-}
-
-function SectionPlaceholder({ kind }: { kind: ReturnType<typeof canonicalSectionTitle> }) {
-  if (kind === "Titles") {
-    return (
-      <div className="flex flex-col md:flex-row gap-4 w-full">
-        {[1, 2, 3].map((tile) => (
-          <div key={tile} className="h-20 flex-1 animate-pulse rounded-2xl bg-white/5" />
-        ))}
-      </div>
-    );
-  }
-  const isClips = kind === "Clips";
-  return (
-    <div className={isClips ? "flex flex-col gap-2" : "space-y-2"}>
-      <div className={`h-4 ${isClips ? "w-full" : "w-3/4"} animate-pulse rounded bg-white/5`} />
-      <div className={`h-4 ${isClips ? "w-5/6" : "w-1/2"} animate-pulse rounded bg-white/5`} />
-    </div>
   );
 }
 
@@ -116,7 +94,6 @@ export function OutputSections({
             key={`${title}-${index}`}
             title={title}
             body={body}
-            streaming={streaming && index === sections.length - 1}
           />
         ))
       ) : (

@@ -1,5 +1,6 @@
 import { Check, Copy, X } from "./icons";
 import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { BentoSection } from "@/lib/sectionParsing";
 import { ACCENT } from "@/lib/theme";
 
 function SectionCopyButton({ text }: { text: string }) {
@@ -40,25 +41,14 @@ function SectionCopyButton({ text }: { text: string }) {
   );
 }
 
-export type OutputCardProps = {
-  title: string;
-  body: string;
-  streaming: boolean;
-};
-
-/**
- * The frame every output card shares: heading with the accent dot, a "Typing…"
- * hint until the section has text, and a copy button once it has finished.
- * `wide` is the larger, full-width treatment used for Titles and Clips.
- */
+/** The shared frame. `wide` is the full-width treatment used for Titles and Clips. */
 export function OutputCard({
   title,
   body,
-  streaming,
   wide = false,
   enterClassName = "slide-in-from-bottom-2 duration-500",
   children,
-}: OutputCardProps & {
+}: BentoSection & {
   wide?: boolean;
   enterClassName?: string;
   children: ReactNode;
@@ -93,10 +83,7 @@ export function OutputCard({
           {title}
         </h2>
         <div className="flex items-center gap-3">
-          {streaming && !body && (
-            <span className="shrink-0 text-xs text-zinc-400 animate-pulse">Typing…</span>
-          )}
-          {body && !streaming && <SectionCopyButton text={body} />}
+          {body && <SectionCopyButton text={body} />}
         </div>
       </header>
       {children}
