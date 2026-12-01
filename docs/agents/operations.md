@@ -41,7 +41,10 @@ Deploy the Worker before deploying the health route.
 
 The runtime entry is `workers/abuse-limiter/entry.mjs`, which exports only the
 handler and a class extending `DurableObject`. `worker.mjs` handles HTTP routing
-and authentication. `requestBudget.mjs` handles admission and expiry in storage.
+and authentication. The Worker accepts GET for `/health/{production,preview}`
+and POST for `/consume/{production,preview}`. It rejects other paths and methods
+before checking the shared secret or accessing storage. `requestBudget.mjs`
+handles admission and expiry in storage.
 Exporting numeric constants directly from the configured entry
 fails Cloudflare startup, which Node tests alone did not detect. CI now starts
 Wrangler's real local runtime and checks authenticated health, non-consuming

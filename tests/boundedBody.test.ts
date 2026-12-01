@@ -55,7 +55,7 @@ test("a declared Content-Length over the cap is refused without reading the stre
     };
 
   const result = await readBoundedBody(stream, "2000", 1000);
-  assert.deepEqual(result, { ok: false, reason: "too-large" });
+  assert.deepEqual(result, { ok: false });
   assert.equal(readerRequested, false);
 });
 
@@ -65,7 +65,7 @@ test("actual bytes crossing the cap are refused even with no Content-Length head
     null,
     1000,
   );
-  assert.deepEqual(result, { ok: false, reason: "too-large" });
+  assert.deepEqual(result, { ok: false });
 });
 
 test("a lying Content-Length under the cap does not exempt the actual bytes from the check", async () => {
@@ -74,7 +74,7 @@ test("a lying Content-Length under the cap does not exempt the actual bytes from
     "10",
     1000,
   );
-  assert.deepEqual(result, { ok: false, reason: "too-large" });
+  assert.deepEqual(result, { ok: false });
 });
 
 test("exactly at the cap is accepted, one byte over is refused", async () => {
@@ -82,7 +82,7 @@ test("exactly at the cap is accepted, one byte over is refused", async () => {
   assert.equal(atCap.ok, true);
 
   const overCap = await readBoundedBody(streamFrom(["a".repeat(1001)]), null, 1000);
-  assert.deepEqual(overCap, { ok: false, reason: "too-large" });
+  assert.deepEqual(overCap, { ok: false });
 });
 
 test("a null body reads as empty text", async () => {

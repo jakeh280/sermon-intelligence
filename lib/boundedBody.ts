@@ -1,4 +1,4 @@
-type OversizedBody = { ok: false; reason: "too-large" };
+type OversizedBody = { ok: false };
 type BoundedBodyResult = { ok: true; text: string } | OversizedBody;
 
 /**
@@ -12,7 +12,7 @@ export async function readBoundedBody(
 ): Promise<BoundedBodyResult> {
   const declared = contentLength === null ? NaN : Number(contentLength);
   if (Number.isFinite(declared) && declared > maxBytes) {
-    return { ok: false, reason: "too-large" };
+    return { ok: false };
   }
 
   if (!body) return { ok: true, text: "" };
@@ -31,7 +31,7 @@ export async function readBoundedBody(
         // The stream is being abandoned either way; a failed cancel doesn't
         // change that.
       });
-      return { ok: false, reason: "too-large" };
+      return { ok: false };
     }
 
     chunks.push(value);

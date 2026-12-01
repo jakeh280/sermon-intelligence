@@ -98,6 +98,29 @@ test('worker refuses unauthenticated, oversized, invalid and unexpected requests
   assert.equal(calls, 1);
 });
 
+test('Worker dispatch requires an exact path and method before checking credentials', async () => {
+  const env = { LIMITER_SECRET: 'test-secret' };
+  for (const [method, path] of [
+    ['POST', '/health/production'],
+    ['GET', '/consume/preview'],
+    ['GET', '/health/development'],
+    ['POST', '/consume/preview/'],
+  ]) {
+    const request = new Request(`https://limits.example${path}`, { method });
+    assert.equal((await worker.fetch(request, env)).status, 404, `${method} ${path}`);
+  }
+});
+
+test('Worker requires a configured secret before accessing a budget', async () => {
+  const headers = { Authorization: 'Bearer test-secret' };
+  const health = new Request('https://limits.example/health/production', { headers });
+  const consume = new Request('https://limits.example/consume/preview', { method: 'POST', headers });
+  for (const env of [{}, { LIMITER_SECRET: '' }]) {
+    assert.equal((await worker.fetch(health, env)).status, 401);
+    assert.equal((await worker.fetch(consume, env)).status, 401);
+  }
+});
+
 test('authenticated health probes exercise storage without using any allowance', async () => {
   const f = fixture();
   const names = [];
