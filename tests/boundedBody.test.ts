@@ -3,7 +3,7 @@ import test from "node:test";
 
 import { readBoundedBody } from "../lib/boundedBody.ts";
 
-function streamFrom(chunks: string[]): ReadableStream<Uint8Array> {
+function streamFrom(chunks: (string | Uint8Array)[]): ReadableStream<Uint8Array> {
   const encoder = new TextEncoder();
   let index = 0;
   return new ReadableStream({
@@ -12,7 +12,8 @@ function streamFrom(chunks: string[]): ReadableStream<Uint8Array> {
         controller.close();
         return;
       }
-      controller.enqueue(encoder.encode(chunks[index]));
+      const chunk = chunks[index];
+      controller.enqueue(typeof chunk === "string" ? encoder.encode(chunk) : chunk);
       index += 1;
     },
   });
@@ -94,4 +95,19 @@ test("multi-byte UTF-8 text decodes correctly within the cap", async () => {
   const text = '{"text":"Grace and peace to you 🙏"}';
   const result = await readBoundedBody(streamFrom([text]), null, 1000);
   assert.deepEqual(result, { ok: true, text });
+});
+
+test("a UTF-8 BOM and a multibyte character can span chunks", async () => {
+  const text = '{"text":"Peace 🙏"}';
+  const bytes = new TextEncoder().encode("\uFEFF" + text);
+  const chunks = Array.from(bytes, (byte) => Uint8Array.of(byte));
+
+  const result = await readBoundedBody(streamFrom(chunks), null, bytes.length);
+  assert.deepEqual(result, { ok: true, text });
+});
+
+test("an incomplete UTF-8 character at end of stream is replaced", async () => {
+  const incomplete = new TextEncoder().encode("🙏").subarray(0, 3);
+  const result = await readBoundedBody(streamFrom(["Peace ", incomplete]), null, 1000);
+  assert.deepEqual(result, { ok: true, text: "Peace \uFFFD" });
 });

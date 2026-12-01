@@ -3,7 +3,7 @@ type BoundedBodyResult = { ok: true; text: string } | OversizedBody;
 
 /**
  * Check both the declared length and the bytes read. Cancel the stream as
- * soon as it crosses the cap, before buffering or decoding the rest.
+ * soon as it crosses the cap, before decoding the oversized chunk.
  */
 export async function readBoundedBody(
   body: ReadableStream<Uint8Array> | null,
@@ -18,7 +18,8 @@ export async function readBoundedBody(
   if (!body) return { ok: true, text: "" };
 
   const reader = body.getReader();
-  const chunks: Uint8Array[] = [];
+  const decoder = new TextDecoder();
+  let text = "";
   let total = 0;
 
   while (true) {
@@ -34,17 +35,10 @@ export async function readBoundedBody(
       return { ok: false };
     }
 
-    chunks.push(value);
+    text += decoder.decode(value, { stream: true });
   }
 
-  const combined = new Uint8Array(total);
-  let offset = 0;
-  for (const chunk of chunks) {
-    combined.set(chunk, offset);
-    offset += chunk.byteLength;
-  }
-
-  return { ok: true, text: new TextDecoder().decode(combined) };
+  return { ok: true, text: text + decoder.decode() };
 }
 
 export async function readBoundedJson(
