@@ -18,7 +18,7 @@ export async function readBoundedBody(
   if (!body) return { ok: true, text: "" };
 
   const reader = body.getReader();
-  const decoder = new TextDecoder();
+  const decoder = new TextDecoder("utf-8", { ignoreBOM: true });
   let text = "";
   let total = 0;
 
@@ -38,7 +38,8 @@ export async function readBoundedBody(
     text += decoder.decode(value, { stream: true });
   }
 
-  return { ok: true, text: text + decoder.decode() };
+  // Strip one leading BOM from the whole body, regardless of chunk boundaries.
+  return { ok: true, text: (text + decoder.decode()).replace(/^\uFEFF/, "") };
 }
 
 export async function readBoundedJson(

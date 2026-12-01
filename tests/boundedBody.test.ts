@@ -106,6 +106,11 @@ test("a UTF-8 BOM and a multibyte character can span chunks", async () => {
   assert.deepEqual(result, { ok: true, text });
 });
 
+test("only the first leading UTF-8 BOM is stripped", async () => {
+  const result = await readBoundedBody(streamFrom(["\uFEFF", "\uFEFFtext"]), null, 1000);
+  assert.deepEqual(result, { ok: true, text: "\uFEFFtext" });
+});
+
 test("an incomplete UTF-8 character at end of stream is replaced", async () => {
   const incomplete = new TextEncoder().encode("🙏").subarray(0, 3);
   const result = await readBoundedBody(streamFrom(["Peace ", incomplete]), null, 1000);
