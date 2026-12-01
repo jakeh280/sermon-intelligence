@@ -1,4 +1,5 @@
 import { faqs, faqJsonLd } from "@/lib/faq";
+import { serializeJsonLd } from "@/lib/site";
 
 export function Faq() {
   return (
@@ -31,7 +32,7 @@ export function Faq() {
       </div>
       <script
         type="application/ld+json"
-        dangerouslySetInnerHTML={{ __html: JSON.stringify(faqJsonLd).replace(/</g, "\\u003c") }}
+        dangerouslySetInnerHTML={{ __html: serializeJsonLd(faqJsonLd) }}
       />
     </section>
   );

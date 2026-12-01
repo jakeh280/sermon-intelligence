@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { Geist, Geist_Mono } from "next/font/google";
 import { Analytics } from "@vercel/analytics/next";
-import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, appJsonLd } from "@/lib/site";
+import { SITE_URL, SITE_NAME, SITE_DESCRIPTION, appJsonLd, serializeJsonLd } from "@/lib/site";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -46,9 +46,7 @@ export default function RootLayout({
       <head>
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{
-            __html: JSON.stringify(appJsonLd).replace(/</g, "\\u003c"),
-          }}
+          dangerouslySetInnerHTML={{ __html: serializeJsonLd(appJsonLd) }}
         />
       </head>
       <body className="min-h-full flex flex-col">
