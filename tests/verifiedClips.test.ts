@@ -18,6 +18,13 @@ test("matching a complete caption uses its supplied boundaries", () => {
   assert.match(result, /Approximately 20 seconds/);
 });
 
+test("a quote spanning whole captions uses the first start and last end", () => {
+  const source = "WEBVTT\n\n01:00.000 --> 01:03.000\nFirst thought.\n\n01:05.000 --> 01:09.000\nSecond thought.";
+  const result = verifyClipTiming(generated("First thought. Second thought."), source);
+  assert.match(result, /01:00 - 01:09 \(source segment boundaries, approximate\)/);
+  assert.match(result, /Duration: Approximately 9 seconds/);
+});
+
 test("partial, repeated, and altered quotes do not get invented timing", () => {
   const source = "[00:00:00:00] A repeated sentence. [00:01:00:00] A repeated sentence.";
   for (const quote of ["A repeated sentence.", "A changed sentence."]) {

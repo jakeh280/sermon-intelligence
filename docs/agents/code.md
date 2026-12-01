@@ -53,6 +53,8 @@ sermon-intelligence/
 │   ├── boundedBody.test.ts           # Request body size cap
 │   ├── browserResilience.test.ts     # Storage, upload, and request failures
 │   ├── demoContent.test.ts           # Demo output stays in sync with the system prompt
+│   ├── siteMetadata.test.ts          # Canonical sitemap and structured data
+│   ├── verifiedClips.test.ts         # Clip timing grounded in source transcript
 │   ├── outputHealth.test.ts          # Malformed response detection
 │   ├── outputParsingResilience.test.ts # Model formatting drift
 │   ├── proxyRateLimit.test.ts         # Rate limit window, reset message, per-IP keying

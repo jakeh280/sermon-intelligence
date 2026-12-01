@@ -121,6 +121,23 @@ test('sitewide refusals use the next UTC reset and check the month first', async
   } finally { f.db.close(); }
 });
 
+test('month rollover discards old totals while preserving the trailing address window', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T23:59:59.999Z') });
+  const f = fixture();
+  const ip = 'b'.repeat(64);
+  try {
+    for (let i = 0; i < ADDRESS_LIMIT; i++) await f.consume(ip);
+    const seed = f.db.prepare('UPDATE totals SET count = ? WHERE bucket = ?');
+    seed.run(DAY_LIMIT, '2026-11-30');
+    seed.run(MONTH_LIMIT, '2026-11');
+    t.mock.timers.tick(1);
+    assert.deepEqual(await f.consume(ip), { allowed: false, scope: 'address', retryAfter: 3600 });
+    assert.deepEqual(await f.consume(), { allowed: true });
+    assert.deepEqual(f.db.prepare('SELECT bucket, count FROM totals ORDER BY bucket').all()
+      .map(({ bucket, count }) => [bucket, count]), [['2026-12', 1], ['2026-12-01', 1]]);
+  } finally { f.db.close(); }
+});
+
 test('worker enforces the byte limit on a lengthless UTF-8 request', async () => {
   const env = { LIMITER_SECRET: 'test', BUDGET: { idFromName: name => name } };
   const body = JSON.stringify({ ip: 'a'.repeat(64), note: 'é'.repeat(30) });
