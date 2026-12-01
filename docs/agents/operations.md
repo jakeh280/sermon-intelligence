@@ -97,8 +97,9 @@ const WINDOW_MS = 60 * 60 * 1000; // 1 hour
 const MAX_REQUESTS = 20;          // 20 requests per IP in any trailing hour
 ```
 
-Values live in `lib/rateLimitConfig.ts`. The actual sliding-window decision is
-a pure function in `lib/proxyRateLimit.ts` (`checkAndRecord`), kept separate
+`lib/rateLimitConfig.ts` contains the proxy burst values. The hourly allowance
+lives in `workers/abuse-limiter/requestBudget.mjs`. The proxy's sliding-window
+decision is a pure function in `lib/proxyRateLimit.ts` (`checkAndRecord`), kept separate
 from proxy.ts's NextRequest/NextResponse glue so it's unit testable without
 Next's runtime - see `tests/proxyRateLimit.test.ts`. Returns HTTP 429 with a
 "try again in N minutes" reset time if exceeded (computed from when the

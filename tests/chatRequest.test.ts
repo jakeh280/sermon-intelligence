@@ -1,23 +1,15 @@
 import assert from "node:assert/strict";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { buildSystemPrompt } from "../lib/systemPrompt.ts";
 import { MAX_REQUEST_BODY_BYTES, MAX_TRANSCRIPT_CHARACTERS, TOO_LONG_MESSAGE } from "../lib/transcriptInput.ts";
+import { importNextModule } from "./importNextModule.ts";
 
 process.env.GOOGLE_GENERATIVE_AI_API_KEY = "local-chat-test";
 delete process.env.ABUSE_LIMITER_URL;
 delete process.env.ABUSE_LIMITER_SECRET;
 delete process.env.VERCEL_ENV;
 
-const aliases = registerHooks({
-  resolve(specifier, context, nextResolve) {
-    return nextResolve(specifier.startsWith("@/")
-      ? new URL(`../${specifier.slice(2)}.ts`, import.meta.url).href
-      : specifier, context);
-  },
-});
-const { POST } = await import("../app/api/chat/route.ts");
-aliases.deregister();
+const { POST } = await importNextModule(() => import("../app/api/chat/route.ts"));
 
 test("chat checks the complete JSON media type and accepts parameters", async () => {
   for (const [type, status] of [

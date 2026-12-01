@@ -31,53 +31,39 @@ function maskFencedLines(markdown: string): string {
 
 const HEADING_MARKER = /^#{2,3}\s+/gm;
 
-function splitOnHeading(markdown: string): BentoSection[] {
+export function parseBentoSections(markdown: string): BentoSection[] {
+  const text = markdown.replace(/^\uFEFF/, "");
   const parts: string[] = [];
   let start = 0;
-  for (const match of maskFencedLines(markdown).matchAll(HEADING_MARKER)) {
-    parts.push(markdown.slice(start, match.index));
+  for (const match of maskFencedLines(text).matchAll(HEADING_MARKER)) {
+    parts.push(text.slice(start, match.index));
     start = match.index + match[0].length;
   }
-  parts.push(markdown.slice(start));
+  parts.push(text.slice(start));
   const sections: BentoSection[] = [];
 
-  const preamble = parts[0]?.trim() ?? "";
+  const preamble = parts.shift()?.trim() ?? "";
   if (preamble) {
     sections.push({ title: DRAFT_SECTION_TITLE, body: preamble });
   }
 
-  for (let index = 1; index < parts.length; index += 1) {
-    const chunk = parts[index] ?? "";
+  for (const chunk of parts) {
     const newline = chunk.indexOf("\n");
-    const title = newline === -1 ? chunk.trim() : chunk.slice(0, newline).trim();
+    const heading = (newline === -1 ? chunk : chunk.slice(0, newline)).trim();
     const body = newline === -1 ? "" : chunk.slice(newline + 1).trimEnd();
-    if (title || body) {
-      sections.push({ title: title || "Section", body });
-    }
-  }
+    if (!heading && !body) continue;
 
-  return sections;
-}
-
-// Fold stray headings back into the previous section as list items.
-function mergeStraySections(sections: BentoSection[]): BentoSection[] {
-  const merged: BentoSection[] = [];
-
-  for (const section of sections) {
-    const previous = merged[merged.length - 1];
-    if (canonicalSectionTitle(section.title) || section.title === DRAFT_SECTION_TITLE || !previous) {
-      merged.push(section);
+    const title = heading || "Section";
+    const previous = sections[sections.length - 1];
+    if (canonicalSectionTitle(title) || title === DRAFT_SECTION_TITLE || !previous) {
+      sections.push({ title, body });
       continue;
     }
 
-    const line = section.body ? `${section.title}\n${section.body}` : section.title;
+    // Fold stray headings back into the previous section as list items.
+    const line = body ? `${title}\n${body}` : title;
     previous.body = previous.body ? `${previous.body}\n- ${line}` : `- ${line}`;
   }
 
-  return merged;
-}
-
-export function parseBentoSections(markdown: string): BentoSection[] {
-  const trimmed = markdown.replace(/^\uFEFF/, "");
-  return mergeStraySections(splitOnHeading(trimmed));
+  return sections;
 }

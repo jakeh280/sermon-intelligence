@@ -100,9 +100,9 @@ function parseClipFieldLines(
   return output;
 }
 
-function splitClipOptionBlocks(
+export function parseClipOptions(
   body: string,
-): { preamble: string; blocks: string[][] } {
+): { preamble: string; clips: ParsedClip[] } {
   const preamble: string[] = [];
   const blocks: string[][] = [];
   let current: string[] | null = null;
@@ -118,17 +118,9 @@ function splitClipOptionBlocks(
     }
   }
 
-  return { preamble: preamble.join("\n").trim(), blocks };
-}
-
-export function parseClipOptions(body: string): {
-  preamble: string;
-  clips: ParsedClip[];
-} {
-  const { preamble, blocks } = splitClipOptionBlocks(body);
   const clips = blocks.map(([header, ...lines]) => ({
     optionLabel: cleanOptionLabel(header),
     ...parseClipFieldLines(lines),
   }));
-  return { preamble, clips };
+  return { preamble: preamble.join("\n").trim(), clips };
 }

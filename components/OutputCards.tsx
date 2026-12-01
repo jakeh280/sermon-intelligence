@@ -15,37 +15,12 @@ import { markdownComponents, titleMarkdownComponents } from "./markdownComponent
 export const loadMarkdown = () => import("@/components/Markdown");
 const Markdown = dynamic(loadMarkdown);
 
-function MarkdownSectionCard({ title, body, streaming, wide }: OutputCardProps & { wide: boolean }) {
-  return (
-    <OutputCard title={title} body={body} streaming={streaming} wide={wide}>
-      <div className={wide
-        ? "min-w-0 flex-1 whitespace-pre-wrap text-zinc-300 w-full"
-        : "min-w-0 flex-1 whitespace-pre-wrap text-zinc-300"
-      }>
-        {body ? (
-          <Markdown components={wide ? titleMarkdownComponents : markdownComponents}>{body}</Markdown>
-        ) : streaming ? (
-          wide ? (
-            <div className="flex flex-col md:flex-row gap-4 w-full">
-              <div className="h-20 flex-1 animate-pulse rounded-2xl bg-white/5" />
-              <div className="h-20 flex-1 animate-pulse rounded-2xl bg-white/5" />
-              <div className="h-20 flex-1 animate-pulse rounded-2xl bg-white/5" />
-            </div>
-          ) : (
-            <div className="space-y-2">
-              <div className="h-4 w-3/4 animate-pulse rounded bg-white/5" />
-              <div className="h-4 w-1/2 animate-pulse rounded bg-white/5" />
-            </div>
-          )
-        ) : null}
-      </div>
-    </OutputCard>
-  );
-}
-
-function ClipsSectionCard({ title, body, streaming }: OutputCardProps) {
-  const { preamble, clips } = useMemo(() => parseClipOptions(body), [body]);
-  const showClipGrid = clips.some((c) =>
+function SectionCard({ title, body, streaming }: OutputCardProps) {
+  const kind = canonicalSectionTitle(title);
+  const isTitles = kind === "Titles";
+  const isClips = kind === "Clips";
+  const parsed = useMemo(() => isClips ? parseClipOptions(body) : null, [body, isClips]);
+  const showClipGrid = parsed?.clips.some((c) =>
     Boolean(c.Title || c.Timestamps || c.Transcript || c.Description || c.Duration),
   );
 
@@ -54,24 +29,43 @@ function ClipsSectionCard({ title, body, streaming }: OutputCardProps) {
       title={title}
       body={body}
       streaming={streaming}
-      wide
-      enterClassName="slide-in-from-bottom-4 duration-700"
+      wide={isTitles || isClips}
+      enterClassName={isClips ? "slide-in-from-bottom-4 duration-700" : undefined}
     >
-      {showClipGrid ? (
-        <ClipOptions preamble={preamble} clips={clips} />
+      {parsed && showClipGrid ? (
+        <ClipOptions preamble={parsed.preamble} clips={parsed.clips} />
       ) : (
-        <div className="min-w-0 flex-1 whitespace-pre-wrap text-zinc-300">
+        <div className={isTitles
+          ? "min-w-0 flex-1 whitespace-pre-wrap text-zinc-300 w-full"
+          : "min-w-0 flex-1 whitespace-pre-wrap text-zinc-300"
+        }>
           {body ? (
-            <Markdown components={markdownComponents}>{body}</Markdown>
+            <Markdown components={isTitles ? titleMarkdownComponents : markdownComponents}>{body}</Markdown>
           ) : streaming ? (
-            <div className="flex flex-col gap-2">
-              <div className="h-4 w-full animate-pulse rounded bg-white/5" />
-              <div className="h-4 w-5/6 animate-pulse rounded bg-white/5" />
-            </div>
+            <SectionPlaceholder kind={kind} />
           ) : null}
         </div>
       )}
     </OutputCard>
+  );
+}
+
+function SectionPlaceholder({ kind }: { kind: ReturnType<typeof canonicalSectionTitle> }) {
+  if (kind === "Titles") {
+    return (
+      <div className="flex flex-col md:flex-row gap-4 w-full">
+        {[1, 2, 3].map((tile) => (
+          <div key={tile} className="h-20 flex-1 animate-pulse rounded-2xl bg-white/5" />
+        ))}
+      </div>
+    );
+  }
+  const isClips = kind === "Clips";
+  return (
+    <div className={isClips ? "flex flex-col gap-2" : "space-y-2"}>
+      <div className={`h-4 ${isClips ? "w-full" : "w-3/4"} animate-pulse rounded bg-white/5`} />
+      <div className={`h-4 ${isClips ? "w-5/6" : "w-1/2"} animate-pulse rounded bg-white/5`} />
+    </div>
   );
 }
 
@@ -118,27 +112,25 @@ export function OutputSections({
   return (
     <div className="grid grid-cols-1 gap-6 md:grid-cols-2">
       {sections.length > 0 ? (
-        sections.map(({ title, body }, index) => {
-          const kind = canonicalSectionTitle(title);
-          const key = `${title}-${index}`;
-          const props = { title, body, streaming: streaming && index === sections.length - 1 };
-
-          return kind === "Clips"
-            ? <ClipsSectionCard key={key} {...props} />
-            : <MarkdownSectionCard key={key} {...props} wide={kind === "Titles"} />;
-        })
-      ) : streaming ? (
-        <div className="col-span-1 md:col-span-2 py-20 text-center rounded-3xl border border-dashed border-white/5 bg-white/5">
-          <Loader2 className="size-10 animate-spin text-zinc-800 mx-auto mb-4" />
-          <p className="text-sm text-zinc-400 font-bold uppercase tracking-widest">Constructing View...</p>
-        </div>
+        sections.map(({ title, body }, index) => (
+          <SectionCard
+            key={`${title}-${index}`}
+            title={title}
+            body={body}
+            streaming={streaming && index === sections.length - 1}
+          />
+        ))
       ) : (
         // A finished response with nothing parseable in it would
         // otherwise spin here forever, which reads as a hung page.
         <div className="col-span-1 md:col-span-2 py-20 text-center rounded-3xl border border-dashed border-white/5 bg-white/5">
-          <TriangleAlert className="size-10 text-amber-300/70 mx-auto mb-4" />
+          {streaming ? (
+            <Loader2 className="size-10 animate-spin text-zinc-800 mx-auto mb-4" />
+          ) : (
+            <TriangleAlert className="size-10 text-amber-300/70 mx-auto mb-4" />
+          )}
           <p className="text-sm text-zinc-400 font-bold uppercase tracking-widest">
-            Nothing to display
+            {streaming ? "Constructing View..." : "Nothing to display"}
           </p>
         </div>
       )}

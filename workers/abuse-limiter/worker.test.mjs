@@ -49,6 +49,18 @@ test('sitewide day and month ceilings cannot be bypassed with more addresses', a
     assert.equal((await f.consume('e'.repeat(64))).allowed, true);
   } finally { f.db.close(); }
 });
+
+test('the Worker admits 20 hits per address in an exact trailing hour', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T12:00:00Z') });
+  const f = fixture();
+  try {
+    for (let i = 0; i < 20; i++) assert.deepEqual(await f.consume(), { allowed: true });
+    t.mock.timers.tick(3_599_999);
+    assert.deepEqual(await f.consume(), { allowed: false, scope: 'address', retryAfter: 1 });
+    t.mock.timers.tick(1);
+    assert.deepEqual(await f.consume(), { allowed: true });
+  } finally { f.db.close(); }
+});
 test('an alarm deletes address digests an hour after they are written', async () => {
   const f = fixture();
   try {
@@ -118,6 +130,23 @@ test('sitewide refusals use the next UTC reset and check the month first', async
     assert.deepEqual(await f.consume(), { allowed: false, scope: 'site', retryAfter: 86445 });
     f.db.prepare('DELETE FROM totals WHERE bucket = ?').run('2026-11');
     assert.deepEqual(await f.consume(), { allowed: false, scope: 'site', retryAfter: 45 });
+  } finally { f.db.close(); }
+});
+
+test('month rollover discards old totals while preserving the trailing address window', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T23:59:59.999Z') });
+  const f = fixture();
+  const ip = 'b'.repeat(64);
+  try {
+    for (let i = 0; i < ADDRESS_LIMIT; i++) await f.consume(ip);
+    const seed = f.db.prepare('UPDATE totals SET count = ? WHERE bucket = ?');
+    seed.run(DAY_LIMIT, '2026-11-30');
+    seed.run(MONTH_LIMIT, '2026-11');
+    t.mock.timers.tick(1);
+    assert.deepEqual(await f.consume(ip), { allowed: false, scope: 'address', retryAfter: 3600 });
+    assert.deepEqual(await f.consume(), { allowed: true });
+    assert.deepEqual(f.db.prepare('SELECT bucket, count FROM totals ORDER BY bucket').all()
+      .map(({ bucket, count }) => [bucket, count]), [['2026-12', 1], ['2026-12-01', 1]]);
   } finally { f.db.close(); }
 });
 
