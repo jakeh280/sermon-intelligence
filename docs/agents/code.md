@@ -5,7 +5,7 @@
 ```
 sermon-intelligence/
 ├── app/
-│   ├── page.tsx              # Coordinates input, generation, and history
+│   ├── page.tsx              # Server-rendered shell: background, SermonApp, FAQ, footer
 │   ├── layout.tsx            # RootLayout, metadata
 │   ├── globals.css           # Tailwind imports, CSS variables
 │   ├── error.tsx             # Friendly route error recovery
@@ -17,19 +17,23 @@ sermon-intelligence/
 │           └── route.ts      # Admission and Gemini API streaming
 ├── components/
 │   ├── ClipRangeSlider.tsx   # Two-thumb clip duration slider
+│   ├── FooterLegal.tsx       # Footer copyright and Privacy button (client island, lazy dialog)
 │   ├── Faq.tsx               # FAQ section below the tool
-│   ├── HistoryModal.tsx      # Saved results dialog
+│   ├── HistoryModal.tsx      # Saved results dialog (lazy chunk)
+│   ├── icons.tsx             # Inline Lucide SVG icons (no icon library runtime)
+│   ├── lazyParts.ts          # Chunk loaders and the idle prefetch for lazy parts
 │   ├── Markdown.tsx          # react-markdown + remark-gfm, loaded on demand
 │   ├── markdownComponents.tsx # Markdown element overrides (drops images)
 │   ├── ModalFrame.tsx        # Dialog shell: focus trap, Escape, scroll lock
 │   ├── ClipOptions.tsx       # Structured clip options
 │   ├── OutputCard.tsx        # Shared result card frame and copy button
 │   ├── OutputCards.tsx       # Result grid and section layout selection
-│   ├── PrivacyDialog.tsx     # Privacy panel content
+│   ├── PrivacyDialog.tsx     # Privacy panel content (lazy chunk)
+│   ├── SermonApp.tsx         # Client island: input, generation, results and history state
 │   ├── SermonHeader.tsx      # Intro, demo toggle, and History button
-│   ├── SermonResults.tsx     # Result actions, notices, and cards
+│   ├── SermonResults.tsx     # Result actions, notices, and cards (lazy chunk)
 │   ├── TranscriptForm.tsx    # Upload, paste, clip range, and Generate
-│   └── SiteFooter.tsx        # Footer links and the Privacy button
+│   └── SiteFooter.tsx        # Footer links (server component)
 ├── lib/
 │   ├── boundedBody.ts        # Bounded stream and JSON reads, media type parsing
 │   ├── chatStream.ts        # Browser request, stall timer, and response decoding
@@ -85,6 +89,11 @@ sermon-intelligence/
 - Use `type` for discriminated unions (e.g., `"upload" | "paste"`)
 - Props interfaces defined inline for small components
 
+### First-load JavaScript
+- `app/page.tsx` is a server component. Only `SermonApp` and `FooterLegal` hydrate; the FAQ and footer links ship as HTML.
+- Anything not needed before the first click (results, Markdown, history, privacy, demo text) loads through `components/lazyParts.ts`, which also prefetches those chunks once the browser is idle. Import them through the loaders there, not directly, or they rejoin the first-load chunk.
+- Icons come from `components/icons.tsx`. To add one, copy its paths from lucide.dev into a new `icon(...)` export.
+
 ### Markdown Rendering
 React-Markdown with custom component overrides (`components/markdownComponents.tsx`):
 - Title lists use the same overrides with a tile layout for the list elements
@@ -99,7 +108,7 @@ React-Markdown with custom component overrides (`components/markdownComponents.t
 
 ### Silent Failure (Model Issue)
 If app loads then returns to homepage with no errors:
-1. Check `app/api/chat/route.ts` model name — must be `gemini-3.5-flash-lite`
+1. Check `app/api/chat/route.ts` model name; it must be `gemini-3.5-flash-lite`
 2. Verify `process.env.GOOGLE_GENERATIVE_AI_API_KEY` exists in Vercel settings
 3. Test the endpoint directly with curl/Postman
 

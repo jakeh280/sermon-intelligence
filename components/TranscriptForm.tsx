@@ -1,4 +1,4 @@
-import { Check, FileUp, TriangleAlert, X } from "lucide-react";
+import { Check, FileUp, TriangleAlert, X } from "./icons";
 import { useMemo, type RefObject } from "react";
 import { hasTimestampTags, normalizeTranscript } from "@/lib/transcript";
 import { ACCEPTED_EXTENSIONS } from "@/lib/transcriptInput";
@@ -103,7 +103,7 @@ export function TranscriptForm({
           >
             <div className="flex flex-col items-center">
               <div className="mb-4 p-4 rounded-full bg-white/5 border border-white/5 group-hover:scale-110 transition-transform">
-                <FileUp className="size-8 text-[#0B6ED0]" aria-hidden />
+                <FileUp className="size-8 text-[#0B6ED0]" />
               </div>
               <p className="text-lg font-bold text-white tracking-tight">
                 Drop your transcript here

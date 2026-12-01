@@ -1,6 +1,6 @@
 "use client";
 
-import { History, Trash2, X } from "lucide-react";
+import { History, Trash2, X } from "./icons";
 import { useState } from "react";
 import { formatDurationSec } from "@/lib/clipRange";
 import type { HistoryItem } from "@/lib/history";
@@ -34,7 +34,7 @@ export function HistoryModal({
     >
         <header className="flex items-center justify-between p-4 border-b border-white/5">
           <h3 id="history-dialog-title" className="text-base font-bold text-white flex items-center gap-2">
-            <History className="size-4" aria-hidden />
+            <History className="size-4" />
             Recent Generations
           </h3>
           <button
@@ -44,7 +44,7 @@ export function HistoryModal({
             aria-label="Close history"
             data-dialog-initial-focus
           >
-            <X className="size-5 text-zinc-400" aria-hidden />
+            <X className="size-5 text-zinc-400" />
           </button>
         </header>
 
@@ -85,7 +85,7 @@ export function HistoryModal({
                     className="cursor-pointer rounded-lg p-2 transition-all hover:text-red-400 [@media(hover:hover)]:opacity-0 [@media(hover:hover)]:focus:opacity-100 [@media(hover:hover)]:group-hover:opacity-100 [@media(hover:hover)]:group-focus-within:opacity-100"
                     aria-label={`Delete ${item.label} from history`}
                   >
-                    <Trash2 className="size-4" aria-hidden />
+                    <Trash2 className="size-4" />
                   </button>
                 </div>
               ))}

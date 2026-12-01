@@ -1,4 +1,4 @@
-import { Check, Copy, Eye, TriangleAlert } from "lucide-react";
+import { Check, Copy, Eye, TriangleAlert } from "./icons";
 import { useMemo, type RefObject } from "react";
 import { DEMO_ATTRIBUTION } from "@/lib/demoContent";
 import type { OutputIssue } from "@/lib/outputHealth";
@@ -69,7 +69,7 @@ export function SermonResults({
           className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#0B6ED0]/20 bg-[#0B6ED0]/5 px-6 py-4 text-sm text-zinc-300"
           role="status"
         >
-          <Eye className="size-4 shrink-0 text-[#5A9FE8]" aria-hidden />
+          <Eye className="size-4 shrink-0 text-[#5A9FE8]" />
           <span className="font-bold text-white">You&apos;re viewing a demo.</span>
           <span>
             Real sermon by {DEMO_ATTRIBUTION.speaker} at{" "}
