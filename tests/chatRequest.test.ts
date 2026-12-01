@@ -1,15 +1,37 @@
 import assert from "node:assert/strict";
-import test from "node:test";
+import test, { type TestContext } from "node:test";
 import { buildSystemPrompt } from "../lib/systemPrompt.ts";
 import { MAX_REQUEST_BODY_BYTES, MAX_TRANSCRIPT_CHARACTERS, TOO_LONG_MESSAGE } from "../lib/transcriptInput.ts";
 import { importNextModule } from "./importNextModule.ts";
 
-process.env.GOOGLE_GENERATIVE_AI_API_KEY = "local-chat-test";
+const fixtureApiKey = "local-chat-test";
+process.env.GOOGLE_GENERATIVE_AI_API_KEY = fixtureApiKey;
 delete process.env.ABUSE_LIMITER_URL;
 delete process.env.ABUSE_LIMITER_SECRET;
 delete process.env.VERCEL_ENV;
 
 const { POST } = await importNextModule(() => import("../app/api/chat/route.ts"));
+
+const limiterUrl = "https://limits.example/consume/production";
+
+function configureAdmission(t: TestContext) {
+  process.env.VERCEL_ENV = "production";
+  process.env.ABUSE_LIMITER_URL = limiterUrl;
+  process.env.ABUSE_LIMITER_SECRET = "chat-limiter-fixture";
+  t.after(() => {
+    delete process.env.VERCEL_ENV;
+    delete process.env.ABUSE_LIMITER_URL;
+    delete process.env.ABUSE_LIMITER_SECRET;
+  });
+}
+
+function chatRequest(text = "A sermon.") {
+  return new Request("https://example.test/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body: JSON.stringify({ text, clipMinSec: 15, clipMaxSec: 60 }),
+  });
+}
 
 test("chat checks the complete JSON media type and accepts parameters", async () => {
   for (const [type, status] of [
@@ -49,6 +71,76 @@ test("chat preserves validation order, status codes, and messages", async () => 
     assert.equal(response.status, status);
     assert.equal(response.headers.get("content-type"), "application/json");
     assert.deepEqual(await response.json(), { error: message });
+  }
+});
+
+test("chat rejects invalid input before contacting the configured limiter", async (t) => {
+  configureAdmission(t);
+  const send = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected fetch");
+  });
+
+  const response = await POST(chatRequest("   "));
+  assert.equal(response.status, 400);
+  assert.equal(send.mock.callCount(), 0);
+});
+
+test("chat without a Gemini key returns a configuration error before admission", async (t) => {
+  configureAdmission(t);
+  delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
+  t.after(() => { process.env.GOOGLE_GENERATIVE_AI_API_KEY = fixtureApiKey; });
+  const send = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected fetch");
+  });
+  const log = t.mock.method(console, "error", () => {});
+
+  const response = await POST(chatRequest());
+  assert.equal(response.status, 503);
+  assert.deepEqual(await response.json(), {
+    error: "The analysis service is not configured right now. Please try again later.",
+  });
+  assert.equal(send.mock.callCount(), 0);
+  assert.equal(log.mock.callCount(), 1);
+  assert.equal(log.mock.calls[0].arguments[0].errorName, "ConfigurationError");
+});
+
+test("chat returns the limiter refusal and never contacts Gemini", async (t) => {
+  configureAdmission(t);
+  t.mock.method(console, "error", () => {});
+  const cases = [
+    {
+      reply: Response.json({ allowed: false, retryAfter: 60.5 }),
+      status: 429,
+      retry: "61",
+      error: "Analysis limit reached. Try again in 2 minutes.",
+    },
+    {
+      reply: Response.json({ allowed: false, retryAfter: 86_400, scope: "site" }),
+      status: 429,
+      retry: "86400",
+      error: "The site has reached its analysis limit for everyone. Try again in 24 hours.",
+    },
+    {
+      reply: new Response(null, { status: 502 }),
+      status: 503,
+      retry: "60",
+      error: "Analysis is temporarily unavailable. Please try again in a minute.",
+    },
+  ];
+  const send = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected fetch");
+  });
+
+  for (const [index, { reply, status, retry, error }] of cases.entries()) {
+    send.mock.mockImplementationOnce(async () => reply);
+    const response = await POST(chatRequest());
+    assert.equal(response.status, status);
+    assert.equal(response.headers.get("retry-after"), retry);
+    assert.equal(response.headers.get("cache-control"), "no-store");
+    assert.equal(response.headers.get("content-type"), "application/json");
+    assert.deepEqual(await response.json(), { error });
+    assert.equal(send.mock.callCount(), index + 1);
+    assert.equal(String(send.mock.calls[index].arguments[0]), limiterUrl);
   }
 });
 
@@ -110,7 +202,7 @@ test("chat logs Gemini HTTP and streaming failures without private data", async 
   await (await POST(request())).text();
 
   assert.equal(provider.mock.callCount(), 2);
-  assert.equal(new Headers(provider.mock.calls[0].arguments[1]?.headers).get("x-goog-api-key"), "local-chat-test");
+  assert.equal(new Headers(provider.mock.calls[0].arguments[1]?.headers).get("x-goog-api-key"), fixtureApiKey);
   const entries = log.mock.calls.map(({ arguments: args }) => args);
   assert.equal(entries.length, 2);
   const requestIds = entries.map(([entry]) => entry.requestId);

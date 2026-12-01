@@ -7,8 +7,8 @@ import {
   TOO_LONG_MESSAGE,
 } from "@/lib/transcriptInput";
 
-export function jsonError(status: number, message: string): Response {
-  return Response.json({ error: message }, { status });
+export function jsonError(status: number, message: string, headers?: HeadersInit): Response {
+  return Response.json({ error: message }, { status, headers });
 }
 
 export async function readChatRequest(req: Request) {

@@ -144,6 +144,11 @@ Chat matches the JSON media type exactly, accepts media type parameters, and ret
 The health and admission requests in `lib/sharedRateLimit.ts` share HTTPS URL
 validation and disable caching and redirects.
 
+`tests/chatRequest.test.ts` checks that validation and configuration failures
+stop before contacting the Worker, and that refused or unavailable admission
+stops before contacting Gemini. It checks the chat response body and retry
+headers for both per-address and sitewide refusals.
+
 The limiter receives only an HMAC digest of the address, never the raw address, transcript, or generated output. Address digests are deleted an hour after they are written, by a Durable Object alarm, so they do not linger after a quiet stretch; only active daily and monthly aggregate counts otherwise remain. Worker request logging is disabled. The Worker accepts only authenticated server POSTs; the shared secret is never exposed to browsers. Production and preview require the shared service configuration. Local development may omit it and retains the in-process proxy.
 
 Source lives in `workers/abuse-limiter/`. Deploy with existing Wrangler tooling, using its `wrangler.jsonc`. The SQLite-backed Durable Object is supported on Workers Free; free limits fail closed rather than generating overage charges. No paid plan was enabled. Server environment variables are `ABUSE_LIMITER_URL` (the matching `/consume/production` or `/consume/preview` HTTPS URL) and secret `ABUSE_LIMITER_SECRET`. The Worker secret is `LIMITER_SECRET`. Configure these before deploying the application. Tests: `npm test` plus `node --test workers/abuse-limiter/worker.test.mjs`.
