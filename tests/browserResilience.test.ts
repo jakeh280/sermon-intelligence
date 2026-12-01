@@ -259,6 +259,18 @@ test("blank and oversized transcripts are refused before the request", () => {
   assert.equal(describeTranscriptProblem("Synthetic transcript.", "upload"), null);
 });
 
+test("upload validation uses the last extension even when an earlier one looks valid", () => {
+  assert.equal(describeFileProblem({ name: "sunday.final.VtT", size: 100 }), null);
+  assert.match(describeFileProblem({ name: "sunday.txt.zip", size: 100 }) ?? "", /\.txt, \.srt, or \.vtt/);
+});
+
+test("malformed captions must fit the character limit without a partial conversion", () => {
+  const firstCue = "1\n00:00:01,000 --> 00:00:03,000\n";
+  const text = "a".repeat(MAX_TRANSCRIPT_CHARACTERS - firstCue.length - 1);
+  assert.equal(describeTranscriptProblem(`${firstCue}${text}`, "upload"), null);
+  assert.equal(describeTranscriptProblem(`${firstCue}${text}\n\n2`, "upload"), TOO_LONG_MESSAGE);
+});
+
 test("caption files are measured after normalization, as the route measures them", () => {
   const cues: string[] = [];
   for (let i = 0; cues.join("\n").length <= MAX_TRANSCRIPT_CHARACTERS; i += 1) {
@@ -302,4 +314,12 @@ test("uploads are decoded according to their byte order mark", () => {
   assert.equal(decodeTranscriptBytes(utf16be), text);
 
   assert.equal(decodeTranscriptBytes(new Uint8Array(0)), "");
+});
+
+test("decoding preserves readable text around incomplete Unicode sequences", () => {
+  const invalidUtf8 = Uint8Array.of(0xef, 0xbb, 0xbf, 0x41, 0xe2, 0x82, 0x42);
+  const oddUtf16 = Uint8Array.of(0xfe, 0xff, 0x00, 0x41, 0x42);
+
+  assert.equal(decodeTranscriptBytes(invalidUtf8), "A\uFFFDB");
+  assert.equal(decodeTranscriptBytes(oddUtf16), "A\uFFFD");
 });

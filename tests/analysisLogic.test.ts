@@ -26,6 +26,13 @@ test("durations use compact readable labels", () => {
   assert.equal(formatDurationSec(125), "2m 5s");
 });
 
+test("duration formatting rounds before converting to minutes and clamps negatives", () => {
+  assert.equal(formatDurationSec(-2), "0s");
+  assert.equal(formatDurationSec(59.49), "59s");
+  assert.equal(formatDurationSec(59.5), "1m");
+  assert.equal(formatDurationSec(60.5), "1m 1s");
+});
+
 test("API clip bounds use the shared slider rules", () => {
   assert.deepEqual(
     parseClipBounds({ clipMinSec: 18, clipMaxSec: 123 }),
@@ -56,6 +63,18 @@ test("equal min and max bounds are accepted as an exact duration target", () => 
     parseClipBounds({ clipMinSec: CLIP_CEIL_SEC, clipMaxSec: CLIP_CEIL_SEC }),
     { min: CLIP_CEIL_SEC, max: CLIP_CEIL_SEC },
   );
+});
+
+test("clip bounds reject nonfinite values on either end", () => {
+  for (const value of [NaN, Infinity, -Infinity]) {
+    assert.equal(parseClipBounds({ clipMinSec: value, clipMaxSec: 120 }), null);
+    assert.equal(parseClipBounds({ clipMinSec: 15, clipMaxSec: value }), null);
+  }
+});
+
+test("bounds that round to the same slider step are accepted", () => {
+  assert.equal(snapClipSec(17.5), 20);
+  assert.deepEqual(parseClipBounds({ clipMinSec: 22, clipMaxSec: 18 }), { min: 20, max: 20 });
 });
 
 test("markdown sections preserve a preamble and headings", () => {
@@ -130,6 +149,32 @@ test("history parsing caps at HISTORY_LIMIT, same as writeHistory's cap", () => 
   const parsed = parseHistory(JSON.stringify(many));
   assert.equal(parsed.length, HISTORY_LIMIT);
   assert.equal(parsed[0]?.id, "id-0");
+});
+
+test("history drops malformed records before applying the cap and preserves valid order", () => {
+  const valid = {
+    id: "first",
+    timestamp: 1,
+    label: "Sunday",
+    output: "Result",
+    clipMinSec: 15,
+    clipMaxSec: 120,
+  };
+  const corrupt = [null, [], { ...valid, output: {} }, { ...valid, clipMinSec: "15" }];
+  const later = Array.from({ length: HISTORY_LIMIT }, (_, i) => ({ ...valid, id: `later-${i}` }));
+
+  assert.deepEqual(parseHistory(JSON.stringify([valid, ...corrupt, ...later])), [
+    valid,
+    ...later.slice(0, HISTORY_LIMIT - 1),
+  ]);
+});
+
+test("JSON numbers that overflow are rejected in every numeric history field", () => {
+  const valid = '{"id":"good","timestamp":1,"label":"Sunday","output":"Result","clipMinSec":15,"clipMaxSec":120}';
+  for (const field of ["timestamp", "clipMinSec", "clipMaxSec"]) {
+    const overflow = valid.replace(new RegExp(`"${field}":\\d+`), `"${field}":1e309`);
+    assert.deepEqual(parseHistory(`[${overflow},${valid}]`), [JSON.parse(valid)], field);
+  }
 });
 
 test("Premiere transcript blocks become prompt timestamp tags", () => {
