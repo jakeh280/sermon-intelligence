@@ -78,25 +78,20 @@ export function OutputCard({
           wide ? "mb-4 pb-4" : "mb-3 pb-3",
         ].join(" ")}
       >
-        {wide ? (
-          <h2 className="flex items-center gap-2 text-xl font-bold tracking-tight text-white/95 sm:text-2xl">
-            <span
-              className="inline-block h-2.5 w-2.5 shrink-0 rounded-full shadow-[0_0_12px_rgba(11,110,208,0.6)]"
-              style={{ backgroundColor: ACCENT }}
-              aria-hidden
-            />
-            {title}
-          </h2>
-        ) : (
-          <h2 className="text-sm font-semibold tracking-tight text-white/90">
-            <span
-              className="mr-2 inline-block h-2 w-2 shrink-0 rounded-full align-middle shadow-[0_0_8px_rgba(11,110,208,0.5)]"
-              style={{ backgroundColor: ACCENT }}
-              aria-hidden
-            />
-            {title}
-          </h2>
-        )}
+        <h2 className={wide
+          ? "flex items-center gap-2 text-xl font-bold tracking-tight text-white/95 sm:text-2xl"
+          : "text-sm font-semibold tracking-tight text-white/90"
+        }>
+          <span
+            className={wide
+              ? "inline-block h-2.5 w-2.5 shrink-0 rounded-full shadow-[0_0_12px_rgba(11,110,208,0.6)]"
+              : "mr-2 inline-block h-2 w-2 shrink-0 rounded-full align-middle shadow-[0_0_8px_rgba(11,110,208,0.5)]"
+            }
+            style={{ backgroundColor: ACCENT }}
+            aria-hidden
+          />
+          {title}
+        </h2>
         <div className="flex items-center gap-3">
           {streaming && !body && (
             <span className="shrink-0 text-xs text-zinc-400 animate-pulse">Typing…</span>

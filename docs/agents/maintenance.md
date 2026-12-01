@@ -6,7 +6,7 @@ Jake is evaluating OpenAI's `gpt-5.6-luna` as a possible alternative (2026-08-03
 Launched 2026-07-09 at $1/$6 per 1M input/output tokens; cut 80% on 2026-07-30 to
 $0.20/$1.20 per 1M tokens. Still pricier per-token than `gemini-3.5-flash-lite`
 (~$0.10/$0.40 per 1M), but at this app's traffic (rate-limited per IP per hour,
-see `RATE_LIMIT_MAX_REQUESTS` in `lib/rateLimitConfig.ts`) the dollar difference
+see `ADDRESS_LIMIT` in `workers/abuse-limiter/requestBudget.mjs`) the dollar difference
 is cents/month either way — cost is not the deciding factor.
 
 Switching would require adding an `@ai-sdk/openai` provider and reworking the

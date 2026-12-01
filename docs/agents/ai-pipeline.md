@@ -107,7 +107,7 @@ expected one (or that field's own exact label, not a looser alias) - so a
 stray "Why:"/"Time:"/"Title:" inside a verbatim quote can't truncate it.
 
 Sections split on `/^#{2,3}\s+/m` - "### " and "## " are matched by the same
-pass, not tried as two separate strict/relaxed candidates. An earlier version
+pass, then stray headings are folded in as each section is assembled. An earlier version
 did try them separately and picked whichever recovered more of the four
 canonical sections, which broke down when the model used *different* levels
 for sibling sections (e.g. "### Titles" alongside "## Chapters"): both passes
@@ -155,8 +155,8 @@ function parseClipOptions(body: string): { preamble: string; clips: ParsedClip[]
 ### Bento Cards
 
 The `OutputSections` grid in `components/OutputCards.tsx` picks a layout for each
-section. `MarkdownSectionCard` handles the standard and titles layouts,
-and `ClipOptions` renders the structured clips. All share the frame and copy
+section. `SectionCard` shares the Markdown fallback across layouts, and
+`ClipOptions` renders the structured clips. All share the frame and copy
 button in `components/OutputCard.tsx`. The three layouts are:
 1. **BentoCard** — Standard Markdown content with copy button
 2. **TitlesBentoCard** — Renders 3 title options as horizontal cards

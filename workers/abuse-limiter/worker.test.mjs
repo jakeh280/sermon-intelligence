@@ -49,6 +49,18 @@ test('sitewide day and month ceilings cannot be bypassed with more addresses', a
     assert.equal((await f.consume('e'.repeat(64))).allowed, true);
   } finally { f.db.close(); }
 });
+
+test('the Worker admits 20 hits per address in an exact trailing hour', async t => {
+  t.mock.timers.enable({ apis: ['Date'], now: new Date('2026-11-30T12:00:00Z') });
+  const f = fixture();
+  try {
+    for (let i = 0; i < 20; i++) assert.deepEqual(await f.consume(), { allowed: true });
+    t.mock.timers.tick(3_599_999);
+    assert.deepEqual(await f.consume(), { allowed: false, scope: 'address', retryAfter: 1 });
+    t.mock.timers.tick(1);
+    assert.deepEqual(await f.consume(), { allowed: true });
+  } finally { f.db.close(); }
+});
 test('an alarm deletes address digests an hour after they are written', async () => {
   const f = fixture();
   try {

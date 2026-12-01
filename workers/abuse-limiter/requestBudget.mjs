@@ -1,5 +1,5 @@
-export const WINDOW_MS = 3600000;
-// Per address within WINDOW_MS, matching RATE_LIMIT_MAX_REQUESTS in lib/rateLimitConfig.ts.
+const WINDOW_MS = 3600000;
+// Per address within WINDOW_MS.
 export const ADDRESS_LIMIT = 20;
 // Generous ceilings against many-address abuse; Google billing limits are the spending backstop.
 export const DAY_LIMIT = 2000;
@@ -13,7 +13,7 @@ export function isAddressDigest(value) {
 export class RequestBudget {
   constructor(ctx) {
     this.storage = ctx.storage;
-    this.sql = ctx.storage.sql;
+    this.sql = this.storage.sql;
     this.sql.exec('CREATE TABLE IF NOT EXISTS hits (ip TEXT NOT NULL, at INTEGER NOT NULL)');
     this.sql.exec('CREATE INDEX IF NOT EXISTS hits_ip_at ON hits(ip, at)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS totals (bucket TEXT PRIMARY KEY, count INTEGER NOT NULL)');
@@ -47,9 +47,7 @@ export class RequestBudget {
       const hits = this.sql.exec('SELECT at FROM hits WHERE ip = ? ORDER BY at', ip).toArray();
       if (hits.length >= ADDRESS_LIMIT) return retry(hits[0].at + WINDOW_MS, 'address');
       this.sql.exec('INSERT INTO hits (ip, at) VALUES (?, ?)', ip, now);
-      for (const bucket of [day, month]) {
-        this.sql.exec('INSERT INTO totals (bucket, count) VALUES (?, 1) ON CONFLICT(bucket) DO UPDATE SET count = count + 1', bucket);
-      }
+      this.sql.exec('INSERT INTO totals (bucket, count) VALUES (?, 1), (?, 1) ON CONFLICT(bucket) DO UPDATE SET count = count + 1', day, month);
       return { allowed: true };
     });
     // Digests expire on the hour even if no further request arrives.

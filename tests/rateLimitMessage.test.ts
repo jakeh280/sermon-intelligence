@@ -1,12 +1,7 @@
 import assert from "node:assert/strict";
 import test from "node:test";
 
-import {
-  RATE_LIMIT_MAX_REQUESTS,
-  RATE_LIMIT_WINDOW_MS,
-} from "../lib/rateLimitConfig.ts";
 import { formatRetryAfter, rateLimitMessage } from "../lib/rateLimitMessage.ts";
-import { ADDRESS_LIMIT, WINDOW_MS } from "../workers/abuse-limiter/requestBudget.mjs";
 
 test("short waits are said in minutes, rounded up", () => {
   assert.equal(formatRetryAfter(1), "1 minute");
@@ -34,11 +29,4 @@ test("a sitewide limit says it applies to everyone", () => {
     rateLimitMessage(86_400, "site"),
     "The site has reached its analysis limit for everyone. Try again in 24 hours.",
   );
-});
-
-test("the Worker's per-address limit matches lib/rateLimitConfig.ts", () => {
-  // The Worker can't import the TypeScript config, so this keeps the two copies
-  // from drifting apart.
-  assert.equal(ADDRESS_LIMIT, RATE_LIMIT_MAX_REQUESTS);
-  assert.equal(WINDOW_MS, RATE_LIMIT_WINDOW_MS);
 });

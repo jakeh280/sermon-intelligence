@@ -15,6 +15,12 @@ function GithubIcon({ className }: { className?: string }) {
   );
 }
 
+const socialLinks = [
+  { label: "Instagram", href: "https://www.instagram.com/jake.crtv/", Icon: Camera },
+  { label: "YouTube", href: "https://www.youtube.com/@overflow.creative", Icon: CirclePlay },
+  { label: "GitHub", href: "https://github.com/jakeh280/sermon-intelligence", Icon: GithubIcon },
+];
+
 export function SiteFooter({ onShowPrivacy }: { onShowPrivacy: () => void }) {
   return (
     <footer className="mt-auto border-t border-white/5 bg-black/40 px-6 py-12 backdrop-blur-xl">
@@ -40,27 +46,16 @@ export function SiteFooter({ onShowPrivacy }: { onShowPrivacy: () => void }) {
         </div>
 
         <div className="flex items-center gap-4">
-          <a
-            href="https://www.instagram.com/jake.crtv/"
-            className="flex size-12 items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-400 hover:text-white hover:border-white/10 transition-all hover:scale-110"
-            aria-label="Instagram"
-          >
-            <Camera className="size-5" />
-          </a>
-          <a
-            href="https://www.youtube.com/@overflow.creative"
-            className="flex size-12 items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-400 hover:text-white hover:border-white/10 transition-all hover:scale-110"
-            aria-label="YouTube"
-          >
-            <CirclePlay className="size-5" />
-          </a>
-          <a
-            href="https://github.com/jakeh280/sermon-intelligence"
-            className="flex size-12 items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-400 hover:text-white hover:border-white/10 transition-all hover:scale-110"
-            aria-label="GitHub"
-          >
-            <GithubIcon className="size-5" />
-          </a>
+          {socialLinks.map(({ label, href, Icon }) => (
+            <a
+              key={label}
+              href={href}
+              className="flex size-12 items-center justify-center rounded-2xl bg-white/5 border border-white/5 text-zinc-400 hover:text-white hover:border-white/10 transition-all hover:scale-110"
+              aria-label={label}
+            >
+              <Icon className="size-5" />
+            </a>
+          ))}
         </div>
       </div>
       <div className="mx-auto max-w-6xl mt-12 pt-8 border-t border-white/5 flex flex-col items-center gap-3 text-center sm:flex-row sm:justify-between">

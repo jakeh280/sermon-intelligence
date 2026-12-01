@@ -30,14 +30,14 @@ function isUnknownSpeaker(line: string): boolean {
 }
 
 function normalizeEditorRanges(lines: string[]): string | null {
-  if (!lines.some((line) => premiereRange(line))) return null;
-
-  const output: string[] = [];
+  let output: string[] | undefined;
   let awaitingSpeaker = false;
 
-  for (const line of lines) {
+  for (let index = 0; index < lines.length; index++) {
+    const line = lines[index];
     const match = premiereRange(line);
     if (match) {
+      output ??= lines.slice(0, index);
       output.push(toPromptTag(match[1]));
       awaitingSpeaker = true;
       continue;
@@ -48,10 +48,10 @@ function normalizeEditorRanges(lines: string[]): string | null {
       if (isUnknownSpeaker(line)) continue;
     }
 
-    output.push(line);
+    output?.push(line);
   }
 
-  return output.join("\n");
+  return output?.join("\n") ?? null;
 }
 
 /** Converts editor ranges or complete caption files into timestamp tags. */
