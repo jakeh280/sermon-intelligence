@@ -1,6 +1,5 @@
 import { Loader2, TriangleAlert } from "./icons";
 import dynamic from "next/dynamic";
-import Link from "next/link";
 import { useMemo } from "react";
 import { parseClipOptions } from "@/lib/clipParsing";
 import { canonicalSectionTitle, type BentoSection } from "@/lib/sectionParsing";
@@ -62,7 +61,7 @@ function PromoCard() {
         <p className="mt-2 text-sm leading-relaxed text-zinc-400">
           The complete masterclass for creators building the next generation of sermon content.
         </p>
-        <Link
+        <a
           href="https://overflowcreative.net/betterchurchvideo"
           target="_blank"
           rel="noopener noreferrer"
@@ -70,7 +69,7 @@ function PromoCard() {
         >
           Explore the Course
           <span aria-hidden className="transition-transform group-hover:translate-x-1">→</span>
-        </Link>
+        </a>
       </div>
     </article>
   );
