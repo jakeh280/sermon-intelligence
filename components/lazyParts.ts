@@ -1,16 +1,15 @@
-// Loaders for the parts of the page nobody needs before the first click. Each
-// becomes its own chunk, so the start screen hydrates without them; the
-// homepage prefetches them once the browser is idle.
+// Keep the initial form independent of results, dialogs, and demo content.
 export const loadMarkdown = () => import("@/components/Markdown");
 export const loadResults = () => import("@/components/SermonResults");
 export const loadHistoryModal = () => import("@/components/HistoryModal");
 export const loadPrivacyDialog = () => import("@/components/PrivacyDialog");
 export const loadDemoContent = () => import("@/lib/demoContent");
+export const loadClipVerification = () => import("@/lib/verifiedClips");
 
 export function prefetchLazyParts() {
-  void loadMarkdown();
-  void loadResults();
-  void loadHistoryModal();
-  void loadDemoContent();
-  void loadPrivacyDialog();
+  void Promise.all([loadResults(), loadHistoryModal(), loadPrivacyDialog()]).catch(() => {});
+}
+
+export function prefetchMarkdown() {
+  void loadMarkdown().catch(() => {});
 }

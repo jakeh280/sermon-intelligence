@@ -1,19 +1,20 @@
 import { Check, Copy, Eye, TriangleAlert } from "./icons";
 import { useMemo, type RefObject } from "react";
-import { DEMO_ATTRIBUTION } from "@/lib/demoContent";
 import type { OutputIssue } from "@/lib/outputHealth";
 import { parseBentoSections } from "@/lib/sectionParsing";
 import { OutputSections } from "./OutputCards";
 
+export type DemoAttribution = typeof import("@/lib/demoContent").DEMO_ATTRIBUTION;
+
 export function SermonResults({
-  resultRef, output, streaming, processingLabel, isDemo, copied, outputIssues,
+  resultRef, output, streaming, processingLabel, demoAttribution, copied, outputIssues,
   historySaveFailed, onCopy, onReset,
 }: {
   resultRef: RefObject<HTMLDivElement | null>;
   output: string;
   streaming: boolean;
   processingLabel: string;
-  isDemo: boolean;
+  demoAttribution: DemoAttribution | null;
   copied: boolean;
   outputIssues: OutputIssue[];
   historySaveFailed: boolean;
@@ -44,7 +45,7 @@ export function SermonResults({
           >
             {streaming
               ? "Cancel"
-              : isDemo
+              : demoAttribution
                 ? "Try Your Own Transcript"
                 : "Analyze Another Sermon"}
           </button>
@@ -64,7 +65,7 @@ export function SermonResults({
         </div>
       </div>
 
-      {isDemo && (
+      {demoAttribution && (
         <div
           className="flex flex-wrap items-center gap-2 rounded-2xl border border-[#0B6ED0]/20 bg-[#0B6ED0]/5 px-6 py-4 text-sm text-zinc-300"
           role="status"
@@ -72,14 +73,14 @@ export function SermonResults({
           <Eye className="size-4 shrink-0 text-[#5A9FE8]" />
           <span className="font-bold text-white">You&apos;re viewing a demo.</span>
           <span>
-            Real sermon by {DEMO_ATTRIBUTION.speaker} at{" "}
+            Real sermon by {demoAttribution.speaker} at{" "}
             <a
-              href={DEMO_ATTRIBUTION.url}
+              href={demoAttribution.url}
               target="_blank"
               rel="noopener noreferrer"
               className="font-semibold text-[#3B93E8] underline decoration-[#3B93E8]/40 underline-offset-2 hover:text-[#7DBEF7]"
             >
-              {DEMO_ATTRIBUTION.church}
+              {demoAttribution.church}
             </a>
             , used with permission. Upload your own transcript above to try it for real.
           </span>
@@ -103,7 +104,7 @@ export function SermonResults({
         </div>
       )}
 
-      {!streaming && !isDemo && historySaveFailed && (
+      {!streaming && !demoAttribution && historySaveFailed && (
         <div
           className="rounded-2xl border border-amber-400/20 bg-amber-400/5 px-6 py-4"
           role="status"

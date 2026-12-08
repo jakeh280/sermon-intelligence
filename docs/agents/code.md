@@ -91,7 +91,10 @@ sermon-intelligence/
 
 ### First-load JavaScript
 - `app/page.tsx` is a server component. Only `SermonApp` and `FooterLegal` hydrate; the FAQ and footer links ship as HTML.
-- Anything not needed before the first click (results, Markdown, history, privacy, demo text) loads through `components/lazyParts.ts`, which also prefetches those chunks once the browser is idle. Import them through the loaders there, not directly, or they rejoin the first-load chunk.
+- `components/lazyParts.ts` keeps the results shell, dialogs, Markdown renderer, clip verification, and demo text out of the first-load chunk. Only the results shell and dialogs warm up when the browser is idle.
+- Markdown warms up when a user generates a result, opens the demo, or selects a saved result. Clip verification loads during generation. The frozen demo text and its attribution load together only from View Demo, and the results shell receives the attribution as a prop.
+- Result components, dialogs, and the clip slider inherit their client environment from `SermonApp` or `FooterLegal`. The Markdown renderer skips reparsing when its text and component map have stayed the same.
+- The results promo uses a normal link for its external destination, so the results chunk does not need Next.js link handling.
 - Icons come from `components/icons.tsx`. To add one, copy its paths from lucide.dev into a new `icon(...)` export.
 
 ### Markdown Rendering

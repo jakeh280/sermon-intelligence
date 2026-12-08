@@ -1,5 +1,3 @@
-"use client";
-
 import { useState } from "react";
 import {
   CLIP_CEIL_SEC,
