@@ -30,7 +30,7 @@ No decision made yet; revisit if/when explored further.
 
 - **Leave security updates ungrouped.** Grouped Dependabot titles carry no version pair, so `dependabot-auto-merge.yml` would hold every batch for a manual merge.
 - The auto-merge workflow refused every Dependabot PR from 2026-09-07 while showing green; fixed 2026-09-30 (#39). Open alerts: 0 as of 2026-09-30, dependencies current.
-- Held on purpose: ESLint 10 and TypeScript 7 (the native compiler needs its own session, not a bump).
+- TypeScript 7 remains on hold. Major toolchain upgrades are evaluated separately from routine Dependabot updates.
 
 ---
 
@@ -103,3 +103,21 @@ stream. The app uses `@ai-sdk/google`, and `@google/genai` is absent from the
 dependency tree. Both full and production-only npm audits reported zero
 vulnerabilities. The chat route tests use mock Gemini responses to verify text
 streaming and error logging.
+
+## Runtime dependency maintenance: 2026-12-07
+
+Refreshed the lockfile within the existing package ranges. Next.js moved from
+16.4.6 to 16.5.1, AI SDK from 7.0.186 to 7.1.1, and the Google provider from
+4.0.129 to 4.0.133. The chat route tests verified the Gemini request, plain-text
+streaming, and error handling with mock responses. The clean install, production
+build, lint, type check, all 216 tests, and local Cloudflare runtime test passed.
+
+## ESLint 10: 2026-12-07
+
+Upgraded ESLint from 9.39.5 to 10.16.0 using the existing
+`eslint-config-next@16.4.6` and lint rules. On Node 24, `npm ci` succeeded,
+lint checked 88 files without diagnostics, and the build, type check, all
+216 tests, and local Cloudflare runtime test passed. The import, JSX
+accessibility, and React plugins still declare support through ESLint 9.
+npm warns about those declarations and `npm ls eslint --all` flags them as
+invalid. Next.js documents ESLint 10 support with these peer warnings.
