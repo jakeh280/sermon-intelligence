@@ -1,5 +1,3 @@
-"use client";
-
 import { Loader2, TriangleAlert } from "./icons";
 import dynamic from "next/dynamic";
 import Link from "next/link";
