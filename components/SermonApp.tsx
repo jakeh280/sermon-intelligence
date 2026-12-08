@@ -4,12 +4,15 @@ import { Clock, Loader2 } from "./icons";
 import dynamic from "next/dynamic";
 import { useEffect, useRef, useState } from "react";
 import {
+  loadClipVerification,
   loadDemoContent,
   loadHistoryModal,
   loadResults,
   prefetchLazyParts,
+  prefetchMarkdown,
 } from "@/components/lazyParts";
 import { SermonHeader } from "@/components/SermonHeader";
+import type { DemoAttribution } from "@/components/SermonResults";
 import { TranscriptForm } from "@/components/TranscriptForm";
 import { isAiLimitError, streamChatResponse } from "@/lib/chatStream";
 import { CLIP_FLOOR_SEC, updateClipRange, type ClipRange } from "@/lib/clipRange";
@@ -29,7 +32,6 @@ import {
   describeFileProblem,
   describeTranscriptProblem,
 } from "@/lib/transcriptInput";
-import { verifyClipTiming } from "@/lib/verifiedClips";
 
 const SermonResults = dynamic(() => loadResults().then((m) => m.SermonResults));
 const HistoryModal = dynamic(() => loadHistoryModal().then((m) => m.HistoryModal));
@@ -66,7 +68,8 @@ export function SermonApp() {
     readHistory(historyStorage()),
   );
   const [showHistory, setShowHistory] = useState(false);
-  const [isDemo, setIsDemo] = useState(false);
+  const [demoAttribution, setDemoAttribution] = useState<DemoAttribution | null>(null);
+  const isDemo = demoAttribution !== null;
 
   // Keep the history dialog in sync with what storage could save.
   function saveToHistory(label: string, text: string, min: number, max: number) {
@@ -105,11 +108,12 @@ export function SermonApp() {
     setClipRange({ min: item.clipMinSec, max: item.clipMaxSec });
     setProcessingLabel(item.label);
     setShowHistory(false);
-    resetResultState(false);
+    resetResultState();
 
     // History can contain empty entries saved by older versions.
     const issues = describeOutputIssues(item.output);
     const empty = issues.find((issue) => issue.code === "empty");
+    if (!empty) prefetchMarkdown();
     setStatus(empty ? "error" : "idle");
     setErrorMessage(empty ? empty.message : null);
     setOutputIssues(empty ? [] : issues);
@@ -123,12 +127,12 @@ export function SermonApp() {
   const generationIdRef = useRef(0);
   const activeControllerRef = useRef<AbortController | null>(null);
 
-  function resetResultState(isDemo: boolean) {
+  function resetResultState(attribution: DemoAttribution | null = null) {
     setErrorMessage(null);
     setLimitNotice(null);
     setOutputIssues([]);
     setHistorySaveFailed(false);
-    setIsDemo(isDemo);
+    setDemoAttribution(attribution);
   }
 
   async function runWithText(text: string, label: string, minSec: number, maxSec: number) {
@@ -141,11 +145,16 @@ export function SermonApp() {
 
     setProcessingLabel(label);
     setOutput("");
-    resetResultState(false);
+    resetResultState();
     setStatus("loading");
 
     try {
-      const result = await streamChatResponse(text, minSec, maxSec, controller);
+      const response = streamChatResponse(text, minSec, maxSec, controller);
+      // Fetch result code while the request is in flight. Await verification
+      // only after receiving output that can use it.
+      void loadClipVerification().catch(() => {});
+      prefetchMarkdown();
+      const result = await response;
 
       if (!isCurrent()) return;
 
@@ -158,6 +167,8 @@ export function SermonApp() {
         return;
       }
 
+      const { verifyClipTiming } = await loadClipVerification();
+      if (!isCurrent()) return;
       const verified = verifyClipTiming(result, text);
       setOutput(verified);
       saveToHistory(label, verified, minSec, maxSec);
@@ -252,7 +263,7 @@ export function SermonApp() {
     activeControllerRef.current = null;
     setOutput("");
     setProcessingLabel("");
-    resetResultState(false);
+    resetResultState();
     setStatus("idle");
   };
 
@@ -268,7 +279,9 @@ export function SermonApp() {
   const viewDemo = async () => {
     const busy = () => statusRef.current === "loading";
     if (busy()) return;
-    const { DEMO_LABEL, DEMO_OUTPUT } = await loadDemoContent();
+    const demo = loadDemoContent();
+    prefetchMarkdown();
+    const { DEMO_ATTRIBUTION, DEMO_LABEL, DEMO_OUTPUT } = await demo;
     // A generation may have started while the demo text was loading.
     if (busy()) return;
     setOutput(DEMO_OUTPUT);
@@ -276,13 +289,12 @@ export function SermonApp() {
     setFileName(null);
     setUploadedText("");
     setPastedText("");
-    resetResultState(true);
+    resetResultState(DEMO_ATTRIBUTION);
     setStatus("idle");
     setCopied(false);
   };
 
-  // Prefetch the results, history, demo and Markdown chunks off the critical
-  // path, so they are ready before anyone can produce output.
+  // Warm the results shell and dialogs off the critical path.
   useEffect(() => {
     if (typeof requestIdleCallback === "function") {
       const id = requestIdleCallback(prefetchLazyParts);
@@ -398,7 +410,7 @@ export function SermonApp() {
               output={output}
               streaming={streaming}
               processingLabel={processingLabel}
-              isDemo={isDemo}
+              demoAttribution={demoAttribution}
               copied={copied}
               outputIssues={outputIssues}
               historySaveFailed={historySaveFailed}

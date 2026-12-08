@@ -1,5 +1,3 @@
-"use client";
-
 import { X } from "./icons";
 import { ModalFrame } from "@/components/ModalFrame";
 

@@ -1,5 +1,3 @@
-"use client";
-
 import { History, Trash2, X } from "./icons";
 import { useState } from "react";
 import { formatDurationSec } from "@/lib/clipRange";
