@@ -22,24 +22,28 @@ export async function readBoundedBody(
   let text = "";
   let total = 0;
 
-  while (true) {
-    const { done, value } = await reader.read();
-    if (done) break;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
 
-    total += value.byteLength;
-    if (total > maxBytes) {
-      await reader.cancel().catch(() => {
-        // The stream is being abandoned either way; a failed cancel doesn't
-        // change that.
-      });
-      return { ok: false };
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel().catch(() => {
+          // The stream is being abandoned either way; a failed cancel doesn't
+          // change that.
+        });
+        return { ok: false };
+      }
+
+      text += decoder.decode(value, { stream: true });
     }
 
-    text += decoder.decode(value, { stream: true });
+    // Strip one leading BOM from the whole body, regardless of chunk boundaries.
+    return { ok: true, text: (text + decoder.decode()).replace(/^\uFEFF/, "") };
+  } finally {
+    reader.releaseLock();
   }
-
-  // Strip one leading BOM from the whole body, regardless of chunk boundaries.
-  return { ok: true, text: (text + decoder.decode()).replace(/^\uFEFF/, "") };
 }
 
 export async function readBoundedJson(
