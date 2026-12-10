@@ -269,6 +269,8 @@ export function SermonApp() {
 
   const analyzeAnotherSermon = () => {
     cancelGeneration();
+    // Drop any file still being read, so it can't refill the upload we clear.
+    fileReadIdRef.current += 1;
     setFileName(null);
     setUploadedText("");
     setPastedText("");
@@ -284,6 +286,8 @@ export function SermonApp() {
     const { DEMO_ATTRIBUTION, DEMO_LABEL, DEMO_OUTPUT } = await demo;
     // A generation may have started while the demo text was loading.
     if (busy()) return;
+    // Drop any file still being read, so it can't refill the upload the demo clears.
+    fileReadIdRef.current += 1;
     setOutput(DEMO_OUTPUT);
     setProcessingLabel(DEMO_LABEL);
     setFileName(null);
