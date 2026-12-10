@@ -125,14 +125,19 @@ export function TranscriptForm({
           )}
         </div>
       ) : (
-        <textarea
-          id="paste-input"
-          value={pastedText}
-          onChange={(e) => onPaste(e.target.value)}
-          rows={10}
-          placeholder="Paste your verbatim sermon transcript content here..."
-          className="w-full rounded-3xl border border-white/10 bg-white/5 px-6 py-6 text-base leading-7 text-zinc-200 placeholder:text-zinc-400 outline-none transition-all focus:ring-4 focus:ring-[#0B6ED0]/20 focus:border-[#0B6ED0]/50"
-        />
+        <div>
+          <label htmlFor="paste-input" className="sr-only">
+            Sermon transcript
+          </label>
+          <textarea
+            id="paste-input"
+            value={pastedText}
+            onChange={(e) => onPaste(e.target.value)}
+            rows={10}
+            placeholder="Paste your verbatim sermon transcript content here..."
+            className="w-full rounded-3xl border border-white/10 bg-white/5 px-6 py-6 text-base leading-7 text-zinc-200 placeholder:text-zinc-400 outline-none transition-all focus:ring-4 focus:ring-[#0B6ED0]/20 focus:border-[#0B6ED0]/50"
+          />
+        </div>
       )}
 
       <p className="text-center text-xs text-zinc-400">
