@@ -1,38 +1,14 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
-import { registerHooks } from "node:module";
 import test from "node:test";
 import { jsx } from "react/jsx-runtime";
 import { renderToStaticMarkup } from "react-dom/server";
-import ts from "typescript";
+import { importNextModule } from "./importNextModule.ts";
 
-async function loadMarkdownRenderer() {
-  const jsxFiles = new Set([
-    new URL("../components/Markdown.tsx", import.meta.url).href,
-    new URL("../components/markdownComponents.tsx", import.meta.url).href,
-  ]);
-  // Node strips types in the test runner, but these two modules also need JSX.
-  const hooks = registerHooks({
-    load(url, context, nextLoad) {
-      if (!jsxFiles.has(url)) return nextLoad(url, context);
-      const { outputText } = ts.transpileModule(readFileSync(new URL(url), "utf8"), {
-        compilerOptions: { jsx: ts.JsxEmit.ReactJSX, module: ts.ModuleKind.ESNext },
-      });
-      return { format: "module", shortCircuit: true, source: outputText };
-    },
-  });
-  try {
-    const [{ default: Markdown }, { markdownComponents, titleMarkdownComponents }] = await Promise.all([
-      import("../components/Markdown.tsx"),
-      import("../components/markdownComponents.tsx"),
-    ]);
-    return { Markdown, layouts: { normal: markdownComponents, titles: titleMarkdownComponents } };
-  } finally {
-    hooks.deregister();
-  }
-}
-
-const { Markdown, layouts } = await loadMarkdownRenderer();
+const [{ default: Markdown }, { markdownComponents, titleMarkdownComponents }] = await importNextModule(
+  () => Promise.all([import("../components/Markdown.tsx"), import("../components/markdownComponents.tsx")]),
+  ["Markdown", "markdownComponents"].map((name) => new URL(`../components/${name}.tsx`, import.meta.url)),
+);
+const layouts = { normal: markdownComponents, titles: titleMarkdownComponents };
 
 test("both Markdown layouts escape raw HTML and omit Markdown images", () => {
   const source = [
@@ -63,5 +39,30 @@ test("both Markdown layouts retain ordinary links and exclude disallowed URL sch
     assert.match(link, /rel="noopener noreferrer"/, layout);
     assert.match(html, />Read inline data</, layout);
     assert.doesNotMatch(html, /href="data:/, layout);
+  }
+});
+
+test("result Markdown preserves structured content and keeps parser nodes out of the DOM", () => {
+  const source = [
+    "# Top heading", "## Second heading", "### Third heading", "#### Fourth heading", "",
+    "- **Strong** and *emphasized* text with `inline code`", "",
+    "> A quoted sentence", "", "***", "",
+    "~~~text", "<literal>", "~~~", "",
+    "| Chapter | Time |", "| --- | --- |", "| Opening | 0:00 |",
+  ].join("\n");
+
+  for (const [layout, components] of Object.entries(layouts)) {
+    const html = renderToStaticMarkup(jsx(Markdown, { components, children: source }));
+    for (const heading of ["Top", "Second", "Third", "Fourth"]) {
+      assert.match(html, new RegExp(`<h4[^>]*>${heading} heading</h4>`), layout);
+    }
+    assert.match(html, /<ul[^>]*>\s*<li[^>]*><strong[^>]*>Strong<\/strong> and <em[^>]*>emphasized<\/em>/, layout);
+    assert.match(html, /<code[^>]*>inline code<\/code>/, layout);
+    assert.match(html, /<blockquote[^>]*>\s*<p[^>]*>A quoted sentence<\/p>\s*<\/blockquote>/, layout);
+    assert.match(html, /<hr\b/, layout);
+    assert.match(html, /<pre[^>]*><code class="language-text">&lt;literal&gt;\n<\/code><\/pre>/, layout);
+    assert.match(html, /<table[^>]*><thead[^>]*><tr><th[^>]*>Chapter<\/th>/, layout);
+    assert.match(html, /<td[^>]*>Opening<\/td><td[^>]*>0:00<\/td>/, layout);
+    assert.doesNotMatch(html, /\snode=/, layout);
   }
 });

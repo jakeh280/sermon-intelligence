@@ -105,7 +105,9 @@ React-Markdown with custom component overrides (`components/markdownComponents.t
 - Code blocks and blockquotes styled with Tailwind
 - Tables with borders and hover effects
 - `tests/markdownRendering.test.ts` checks both component maps for HTML
-  escaping, image omission, and safe link rendering.
+  escaping, image omission, safe links, and structural Markdown rendering.
+- `tests/clipRendering.test.ts` renders partial clip cards with literal quote
+  text and checks both range controls for an exact-duration selection.
 
 ### Structured Data
 

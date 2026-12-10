@@ -103,10 +103,18 @@ test("valid reports share a bounded log allowance that recovers after a minute",
     type: "csp-violation",
     body: { effectiveDirective: "img-src", documentURL: "https://sermon.example/" },
   };
-  const batch = JSON.stringify(Array(40).fill(violation));
-  for (let i = 0; i < 2; i++) {
-    assert.equal((await POST(request(reportingType, batch))).status, 204);
-  }
+  const legacy = JSON.stringify({
+    "csp-report": { "effective-directive": "img-src", "document-uri": "https://sermon.example/legacy" },
+  });
+  assert.equal((await POST(request(reportingType, JSON.stringify(Array(58).fill(violation))))).status, 204);
+  assert.equal(log.mock.callCount(), 58);
+  assert.equal((await POST(request(legacyType, legacy))).status, 204);
+  assert.equal(log.mock.callCount(), 59);
+  assert.match(log.mock.calls[58].arguments[0], /"path":"\/legacy"/);
+  assert.equal((await POST(request(reportingType, JSON.stringify([violation, violation])))).status, 204);
+  assert.equal(log.mock.callCount(), 60);
+  assert.equal((await POST(request(legacyType, legacy))).status, 204);
+  assert.equal((await POST(request(reportingType, JSON.stringify([violation])))).status, 204);
   assert.equal(log.mock.callCount(), 60);
   now.mock.mockImplementation(() => Date.UTC(2099, 0, 1, 0, 1));
   await POST(request(reportingType, JSON.stringify([violation])));

@@ -155,7 +155,10 @@ validation and disable caching and redirects.
 `tests/chatRequest.test.ts` checks that validation and configuration failures
 stop before contacting the Worker, and that refused or unavailable admission
 stops before contacting Gemini. It checks the chat response body and retry
-headers for both per-address and sitewide refusals.
+headers for both per-address and sitewide refusals. It also checks the raw byte
+cap on UTF-8 JSON and that an admitted request waits for the Worker's decision
+before contacting Gemini. `tests/cspReport.test.ts` checks that legacy and
+Reporting API payloads count against the same log allowance.
 
 The limiter receives only an HMAC digest of the address, never the raw address, transcript, or generated output. Address digests are deleted an hour after they are written, by a Durable Object alarm, so they do not linger after a quiet stretch; only active daily and monthly aggregate counts otherwise remain. Worker request logging is disabled. The Worker accepts only authenticated server POSTs; the shared secret is never exposed to browsers. Production and preview require the shared service configuration. Local development may omit it and retains the in-process proxy.
 
