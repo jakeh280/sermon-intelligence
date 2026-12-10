@@ -144,8 +144,7 @@ Rejected response streams reach Next.js with a fixed error and no provider cause
 Chat matches the JSON media type exactly, accepts media type parameters, and returns 400 for unreadable request bodies. The authenticated Worker caps admission bodies at 128 bytes during the read, including requests without a declared length.
 Chat, CSP reports, and Worker admission all use `lib/boundedBody.ts` to check
 incoming byte counts and decode UTF-8 incrementally without assembling a
-second byte buffer. The reader lock is released after a completed, cancelled,
-or failed read.
+second byte buffer.
 
 **Persistent admission (2026-10-21):** The in-process proxy remains a cheap first filter, but the API route also obtains admission from `lib/sharedRateLimit.ts` after validating input and before contacting Gemini. A Cloudflare SQLite Durable Object serializes all decisions and persists them across application cold starts. Limits are 20 per address in a trailing hour, 2,000 sitewide per UTC day, and 20,000 sitewide per UTC calendar month (raised 2026-11-04 so ordinary traffic never trips the shared ceiling; a Google Cloud budget is the spending backstop). Preview deployments use a separate object, so testing cannot consume production's allowance. These are request ceilings, not a verified currency spending cap. A refused request returns 429 with Retry-After (the message says minutes, hours or days via `lib/rateLimitMessage.ts`). The Worker's refusal carries `scope`: `address` for the per-address limit, `site` for the sitewide day or month, so the message can say the limit applies to everyone. An answer without `scope`, from a Worker deployed before it existed, is read as `address`; counter failure returns 503 and makes no provider call.
 
@@ -155,10 +154,7 @@ validation and disable caching and redirects.
 `tests/chatRequest.test.ts` checks that validation and configuration failures
 stop before contacting the Worker, and that refused or unavailable admission
 stops before contacting Gemini. It checks the chat response body and retry
-headers for both per-address and sitewide refusals. It also checks the raw byte
-cap on UTF-8 JSON and that an admitted request waits for the Worker's decision
-before contacting Gemini. `tests/cspReport.test.ts` checks that legacy and
-Reporting API payloads count against the same log allowance.
+headers for both per-address and sitewide refusals.
 
 The limiter receives only an HMAC digest of the address, never the raw address, transcript, or generated output. Address digests are deleted an hour after they are written, by a Durable Object alarm, so they do not linger after a quiet stretch; only active daily and monthly aggregate counts otherwise remain. Worker request logging is disabled. The Worker accepts only authenticated server POSTs; the shared secret is never exposed to browsers. Production and preview require the shared service configuration. Local development may omit it and retains the in-process proxy.
 
