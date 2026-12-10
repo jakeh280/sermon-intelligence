@@ -116,3 +116,31 @@ test("an incomplete UTF-8 character at end of stream is replaced", async () => {
   const result = await readBoundedBody(streamFrom(["Peace ", incomplete]), null, 1000);
   assert.deepEqual(result, { ok: true, text: "Peace \uFFFD" });
 });
+
+test("the body reader releases its lock after success or a read error", async () => {
+  const complete = streamFrom(["text"]);
+  assert.deepEqual(await readBoundedBody(complete, null, 4), { ok: true, text: "text" });
+  assert.equal(complete.locked, false);
+
+  const interruption = new Error("read interrupted");
+  const broken = new ReadableStream<Uint8Array>({
+    pull(controller) { controller.error(interruption); },
+  });
+  await assert.rejects(readBoundedBody(broken, null, 4), interruption);
+  assert.equal(broken.locked, false);
+});
+
+test("overflow still refuses the body and releases the reader when cancellation fails", async () => {
+  let cancelled = false;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) { controller.enqueue(new Uint8Array(5)); },
+    cancel() {
+      cancelled = true;
+      throw new Error("cancel failed");
+    },
+  });
+
+  assert.deepEqual(await readBoundedBody(body, null, 4), { ok: false });
+  assert.equal(cancelled, true);
+  assert.equal(body.locked, false);
+});

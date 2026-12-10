@@ -82,3 +82,17 @@ test("a sitewide refusal is told apart from a per-address one", async () => {
   assert.deepEqual(await answer({ allowed: false, retryAfter: 86_400, scope: "site" }), { allowed: false, status: 429, retryAfter: 86_400, scope: "site" });
   assert.deepEqual(await answer({ allowed: false, retryAfter: 600, scope: "unexpected" }), { allowed: false, status: 429, retryAfter: 600, scope: "address" });
 });
+
+test("unexpected Worker response bodies fail closed", async (t) => {
+  t.mock.method(console, "error", () => {});
+  for (const reply of [
+    new Response("not JSON"),
+    Response.json(null),
+    Response.json({ allowed: false, retryAfter: 0 }),
+    Response.json({ allowed: false, retryAfter: "60" }),
+  ]) {
+    assert.deepEqual(await sharedRateLimit("test", settings, async () => reply), {
+      allowed: false, status: 503, retryAfter: 60,
+    });
+  }
+});

@@ -85,6 +85,25 @@ test("chat rejects invalid input before contacting the configured limiter", asyn
   assert.equal(send.mock.callCount(), 0);
 });
 
+test("chat enforces actual UTF-8 byte length before admission", async (t) => {
+  configureAdmission(t);
+  const send = t.mock.method(globalThis, "fetch", async () => {
+    throw new Error("Unexpected fetch");
+  });
+  // The transcript itself is short. The raw JSON envelope crosses the byte cap.
+  const body = JSON.stringify({ text: "A sermon.", padding: "é".repeat(MAX_REQUEST_BODY_BYTES / 2) });
+  assert.ok(body.length < MAX_REQUEST_BODY_BYTES);
+  const response = await POST(new Request("https://example.test/api/chat", {
+    method: "POST",
+    headers: { "content-type": "application/json" },
+    body,
+  }));
+
+  assert.equal(response.status, 413);
+  assert.deepEqual(await response.json(), { error: TOO_LONG_MESSAGE });
+  assert.equal(send.mock.callCount(), 0);
+});
+
 test("chat without a Gemini key returns a configuration error before admission", async (t) => {
   configureAdmission(t);
   delete process.env.GOOGLE_GENERATIVE_AI_API_KEY;
@@ -126,6 +145,12 @@ test("chat returns the limiter refusal and never contacts Gemini", async (t) => 
       retry: "60",
       error: "Analysis is temporarily unavailable. Please try again in a minute.",
     },
+    {
+      reply: Response.json({ allowed: "true" }),
+      status: 503,
+      retry: "60",
+      error: "Analysis is temporarily unavailable. Please try again in a minute.",
+    },
   ];
   const send = t.mock.method(globalThis, "fetch", async () => {
     throw new Error("Unexpected fetch");
@@ -144,29 +169,45 @@ test("chat returns the limiter refusal and never contacts Gemini", async (t) => 
   }
 });
 
-test("chat sends the normalized transcript and system prompt to Gemini and returns plain text", async (t) => {
+test("chat sends normalized input to Gemini only after admission and returns plain text", { timeout: 5000 }, async (t) => {
+  configureAdmission(t);
   const chunk = {
     candidates: [{
       content: { parts: [{ text: "Synthetic result" }], role: "model" },
       finishReason: "STOP",
     }],
   };
-  const provider = t.mock.method(globalThis, "fetch", async () =>
-    new Response(`data: ${JSON.stringify(chunk)}\n\n`, {
+  const admission = Promise.withResolvers<Response>();
+  const admissionStarted = Promise.withResolvers<void>();
+  const fetchAdmitted: typeof fetch = async (url) => {
+    if (String(url) === limiterUrl) {
+      admissionStarted.resolve();
+      return admission.promise;
+    }
+    assert.match(String(url), /\/models\/gemini-3\.5-flash-lite:streamGenerateContent\?alt=sse$/);
+    return new Response(`data: ${JSON.stringify(chunk)}\n\n`, {
       headers: { "content-type": "text/event-stream" },
-    }),
-  );
-  const response = await POST(new Request("https://example.test/api/chat", {
+    });
+  };
+  const send = t.mock.method(globalThis, "fetch", fetchAdmitted);
+  const pending = POST(new Request("https://example.test/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text: "1\n00:00:05,000 --> 00:00:25,000\nGrace.", clipMinSec: 18, clipMaxSec: 123 }),
   }));
+  // If the route returns early, fail the request-count assertion instead of
+  // waiting for an admission call that will never arrive.
+  await Promise.race([admissionStarted.promise, pending]);
+  assert.equal(send.mock.callCount(), 1);
+  assert.equal(String(send.mock.calls[0].arguments[0]), limiterUrl);
+  assert.equal(send.mock.calls[0].arguments[1]?.method, "POST");
+  admission.resolve(Response.json({ allowed: true }));
+  const response = await pending;
   assert.equal(response.status, 200);
   assert.equal(response.headers.get("content-type"), "text/plain; charset=utf-8");
   const text = await response.text();
-  assert.equal(provider.mock.callCount(), 1);
-  const [url, init] = provider.mock.calls[0].arguments;
-  assert.match(String(url), /\/models\/gemini-3\.5-flash-lite:streamGenerateContent\?alt=sse$/);
+  assert.equal(send.mock.callCount(), 2);
+  const [, init] = send.mock.calls[1].arguments;
   const payload = JSON.parse(String(init?.body));
   assert.deepEqual(payload.systemInstruction, { parts: [{ text: buildSystemPrompt(20, 125, true) }] });
   assert.deepEqual(payload.contents, [{
