@@ -29,6 +29,33 @@ test("a complete response reports no issues", () => {
   assert.deepEqual(describeOutputIssues(COMPLETE), []);
 });
 
+const HAN_DESCRIPTION = COMPLETE.replace("Synthetic description body.", "放下 the noise this week.");
+
+test("Han characters in a response to a transcript without Han prompt a review", () => {
+  const issues = describeOutputIssues(HAN_DESCRIPTION, "Set aside the noise this week.");
+  assert.deepEqual(issues.map(({ code }) => code), ["unexpected-han-script"]);
+  assert.match(issues[0].message, /generate again/);
+});
+
+test("Han characters are expected when the transcript already uses Han", () => {
+  assert.deepEqual(describeOutputIssues(HAN_DESCRIPTION, "讓我們安靜。"), []);
+});
+
+test("results without a source transcript skip the script check", () => {
+  assert.deepEqual(describeOutputIssues(HAN_DESCRIPTION), []);
+});
+
+test("accented Latin text, typographic punctuation, and emoji do not trigger the notice", () => {
+  const output = COMPLETE.replace("Synthetic description body.", "“Café” and cafe\u0301… 🙂");
+  assert.deepEqual(describeOutputIssues(output, "An ordinary transcript."), []);
+});
+
+test("script and structure notices can appear together", () => {
+  const truncated = HAN_DESCRIPTION.slice(0, HAN_DESCRIPTION.indexOf("### Chapters"));
+  const issues = describeOutputIssues(truncated, "An ordinary transcript.");
+  assert.deepEqual(issues.map(({ code }) => code), ["missing-sections", "unexpected-han-script"]);
+});
+
 test("an empty or whitespace only response is reported as empty", () => {
   for (const output of ["", "   ", "\n\n \r\n"]) {
     const issues = describeOutputIssues(output);

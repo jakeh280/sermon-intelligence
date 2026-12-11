@@ -6,6 +6,10 @@ Free tool: [sermonintelligence.com](https://sermonintelligence.com)
 
 Built by [Overflow Creative](https://overflowcreative.net) for churches. Paste in a transcript or upload a Premiere, DaVinci Resolve, SRT, or WebVTT export to get YouTube titles, a description, timestamped chapters, and suggested social clip ranges. Accepted files are `.txt`, `.srt`, and `.vtt`.
 
+After generation, the results show a review notice if the response contains Han
+characters and the submitted transcript contains none. You can review the original
+wording or choose Generate again.
+
 ## Stack
 
 Next.js, TypeScript, Tailwind, and the Vercel AI SDK on Gemini.
