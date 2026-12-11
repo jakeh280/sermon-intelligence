@@ -27,6 +27,7 @@ type Segment = { start: number; end: number | null; text: string };
 function segments(source: string): Segment[] {
   const normalized = normalizeTranscript(source);
   const tags = [...normalized.matchAll(TAG)];
+  if (tags.length === 0) return [];
   const ranges = [...source.matchAll(RANGE)];
   const result: Segment[] = [];
   for (let i = 0; i < tags.length; i++) {
@@ -52,18 +53,22 @@ function segments(source: string): Segment[] {
 
 /** Keep generated clip times out of the result unless grounded in the source. */
 export function verifyClipTiming(output: string, source: string): string {
-  const timeline = segments(source);
-  const combined = timeline.map((segment) => segment.text).join(" ");
   const sections = parseBentoSections(output);
   if (!sections.some((section) => canonicalSectionTitle(section.title) === "Clips")) {
     return "### Draft\n\nThe response could not be verified. Please generate again.";
   }
+  let timing: { timeline: Segment[]; combined: string } | undefined;
   return sections.map((section) => {
     const kind = canonicalSectionTitle(section.title);
     if (kind === "Chapters") return `### ${section.title}\n\nChapter times are suggestions. Check them against the recording.\n\n${section.body}`;
     if (kind !== "Clips") return `### ${section.title}\n\n${section.body}`;
     const parsed = parseClipOptions(section.body);
     if (!parsed.clips.length) return `### ${section.title}\n\nClip timing could not be verified. Please generate again.`;
+    if (!timing) {
+      const timeline = segments(source);
+      timing = { timeline, combined: timeline.map((segment) => segment.text).join(" ") };
+    }
+    const { timeline, combined } = timing;
     const clips = parsed.clips.map((clip) => {
       const quote = clean(clip.Transcript ?? "");
       const index = quote ? combined.indexOf(quote) : -1;

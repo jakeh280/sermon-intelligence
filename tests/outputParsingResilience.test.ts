@@ -378,3 +378,11 @@ test("literal text resembling an internal fence marker survives parsing", () => 
     { title: "Description", body },
   ]);
 });
+
+test("inline and indented fence markers leave following headings visible", () => {
+  const markdown = "### Titles\r\nA title with ``` inline\r\n  ~~~ indented\r\n### Description\r\nA description";
+  assert.deepEqual(parseBentoSections(markdown), [
+    { title: "Titles", body: "A title with ``` inline\r\n  ~~~ indented" },
+    { title: "Description", body: "A description" },
+  ]);
+});

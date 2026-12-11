@@ -14,9 +14,12 @@ export function canonicalSectionTitle(title: string) {
 }
 
 const FENCE_DELIMITER = /^(?:```|~~~)/;
+const FENCE_DELIMITER_LINE = /(?:^|\n)(?:```|~~~)/;
 
 // Mask headings only inside paired fences. Offsets still point into the original text.
 function maskFencedLines(markdown: string): string {
+  // The fence loop splits on LF, so use the same line boundaries for this check.
+  if (!FENCE_DELIMITER_LINE.test(markdown)) return markdown;
   let inFence = false;
   const lines = markdown.split("\n").map((line) => {
     if (FENCE_DELIMITER.test(line)) {

@@ -85,3 +85,14 @@ test("unparseable clip text is discarded while chapter suggestions are kept", ()
   assert.match(result, /Clip timing could not be verified/);
   assert.doesNotMatch(result, /00:36|00:48/);
 });
+
+test("a later Clips section can still use source timing after an unparseable one", () => {
+  const invalid = "### Clips\nTimestamps: 00:36 - 00:48";
+  const output = `${invalid}\n\n${generated("A complete thought.")}`;
+  const source = "1\n00:01:00,000 --> 00:01:20,000\nA complete thought.";
+
+  const result = verifyClipTiming(output, source);
+  assert.match(result, /^### Clips\n\nClip timing could not be verified\./);
+  assert.match(result, /^Timestamps: 01:00 - 01:20 \(source segment boundaries, approximate\)$/m);
+  assert.doesNotMatch(result, /00:36|00:48/);
+});

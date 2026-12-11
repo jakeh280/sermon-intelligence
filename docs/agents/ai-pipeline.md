@@ -111,6 +111,9 @@ clip, and a clip field label only starts a new field when it's the next
 expected one (or that field's own exact label, not a looser alias) - so a
 stray "Why:"/"Time:"/"Title:" inside a verbatim quote can't truncate it.
 
+Section parsing skips the fence-masking pass when no line starts with a fence
+delimiter.
+
 Sections split on `/^#{2,3}\s+/m` - "### " and "## " are matched by the same
 pass, then stray headings are folded in as each section is assembled. An earlier version
 did try them separately and picked whichever recovered more of the four
@@ -146,6 +149,10 @@ unavailable. Repeated or altered quotes have no verified time. Frame and
 millisecond precision is not inferred. Historical results created before this
 check are unchanged. Chapter timing remains a model suggestion and must be
 checked against the recording.
+
+The verifier prepares source timing once, when the first parseable clip
+section needs it. If normalization yields no timestamp tags, it skips
+scanning the original transcript for ranges.
 
 Markdown is parsed into sections:
 - Splits on `### ` headers via `parseBentoSections()`
