@@ -25,11 +25,12 @@ function configureAdmission(t: TestContext) {
   });
 }
 
-function chatRequest(text = "A sermon.") {
+function chatRequest(text = "A sermon.", signal?: AbortSignal) {
   return new Request("https://example.test/api/chat", {
     method: "POST",
     headers: { "content-type": "application/json" },
     body: JSON.stringify({ text, clipMinSec: 15, clipMaxSec: 60 }),
+    signal,
   });
 }
 
@@ -216,6 +217,35 @@ test("chat sends normalized input to Gemini only after admission and returns pla
   }]);
   assert.equal(payload.generationConfig.maxOutputTokens, 16000);
   assert.equal(text, "Synthetic result");
+});
+
+test("canceling a chat request aborts the pending Gemini fetch", { timeout: 5000 }, async (t) => {
+  const controller = new AbortController();
+  t.after(() => controller.abort());
+  const providerStarted = Promise.withResolvers<AbortSignal | null | undefined>();
+  const send = t.mock.method(globalThis, "fetch", (_url: RequestInfo | URL, init?: RequestInit) => {
+    const signal = init?.signal;
+    providerStarted.resolve(signal);
+    if (!signal) return Promise.resolve(new Response(null, { status: 400 }));
+    return new Promise<Response>((_, reject) => {
+      signal.addEventListener("abort", () => reject(signal.reason), { once: true });
+    });
+  });
+
+  const response = await POST(chatRequest("An untimed sermon.", controller.signal));
+  assert.equal(response.status, 200);
+  const body = response.text();
+  const providerSignal = await Promise.race([providerStarted.promise, body.then(() => undefined)]);
+  assert.ok(providerSignal);
+  assert.equal(providerSignal.aborted, false);
+  const payload = JSON.parse(String(send.mock.calls[0].arguments[1]?.body));
+  assert.deepEqual(payload.systemInstruction, { parts: [{ text: buildSystemPrompt(15, 60, false) }] });
+
+  controller.abort();
+
+  assert.equal(providerSignal.aborted, true);
+  assert.equal(await body, "");
+  assert.equal(send.mock.callCount(), 1);
 });
 
 test("chat logs Gemini HTTP and streaming failures without private data", async (t) => {
