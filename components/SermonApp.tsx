@@ -158,7 +158,7 @@ export function SermonApp() {
 
       if (!isCurrent()) return;
 
-      const issues = describeOutputIssues(result);
+      const issues = describeOutputIssues(result, text);
       const empty = issues.find((issue) => issue.code === "empty");
       if (empty) {
         setOutput("");

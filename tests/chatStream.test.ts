@@ -5,7 +5,8 @@ import { STALL_TIMEOUT_MS, StalledResponseError } from "../lib/requestErrors.ts"
 
 test("chat posts the transcript and returns complete UTF-8 across chunk boundaries", async (t) => {
   const controller = new AbortController();
-  const bytes = new TextEncoder().encode("café");
+  const text = "café 放下";
+  const bytes = new TextEncoder().encode(text);
   t.mock.method(globalThis, "fetch", (url: string, init: RequestInit) => {
     assert.equal(url, "/api/chat");
     assert.equal(init.method, "POST");
@@ -14,13 +15,12 @@ test("chat posts the transcript and returns complete UTF-8 across chunk boundari
     assert.deepEqual(JSON.parse(String(init.body)), { text: "Sermon", clipMinSec: 15, clipMaxSec: 120 });
     return new Response(new ReadableStream({
       start(stream) {
-        stream.enqueue(bytes.subarray(0, 4));
-        stream.enqueue(bytes.subarray(4));
+        for (const byte of bytes) stream.enqueue(Uint8Array.of(byte));
         stream.close();
       },
     }));
   });
-  assert.equal(await streamChatResponse("Sermon", 15, 120, controller), "café");
+  assert.equal(await streamChatResponse("Sermon", 15, 120, controller), text);
 });
 
 test("chat uses rate-limit details and keeps gateway timeouts distinct", async (t) => {

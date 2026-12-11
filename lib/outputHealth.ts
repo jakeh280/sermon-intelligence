@@ -5,7 +5,8 @@ type OutputIssueCode =
   | "empty"
   | "unstructured"
   | "missing-sections"
-  | "incomplete-clips";
+  | "incomplete-clips"
+  | "unexpected-han-script";
 
 export type OutputIssue = {
   code: OutputIssueCode;
@@ -13,6 +14,7 @@ export type OutputIssue = {
 };
 
 const EXPECTED_CLIP_COUNT = 3;
+const HAN_SCRIPT = /\p{Script=Han}/u;
 
 const EMPTY_OUTPUT_MESSAGE =
   "The AI returned an empty response. Nothing was generated, so please try again.";
@@ -23,7 +25,18 @@ function listSectionNames(names: string[]): string {
 }
 
 /** Call once streaming finishes, when missing sections indicate partial output. */
-export function describeOutputIssues(output: string): OutputIssue[] {
+export function describeOutputIssues(output: string, transcript?: string): OutputIssue[] {
+  const issues = describeStructureIssues(output);
+  if (transcript !== undefined && HAN_SCRIPT.test(output) && !HAN_SCRIPT.test(transcript)) {
+    issues.push({
+      code: "unexpected-han-script",
+      message: "The response contains Han characters that weren’t in the transcript. Review the text before copying, or generate again.",
+    });
+  }
+  return issues;
+}
+
+function describeStructureIssues(output: string): OutputIssue[] {
   if (!output.trim()) {
     return [{ code: "empty", message: EMPTY_OUTPUT_MESSAGE }];
   }
