@@ -55,7 +55,6 @@ sermon-intelligence/
 ├── tests/
 │   ├── analysisLogic.test.ts # Parser, range, and history regression tests
 │   ├── boundedBody.test.ts           # Request body size cap
-│   ├── chatRequest.test.ts           # Chat validation, admission, mocked Gemini streaming and cancellation
 │   ├── browserResilience.test.ts     # Storage, upload, and request failures
 │   ├── demoContent.test.ts           # Demo output stays in sync with the system prompt
 │   ├── siteMetadata.test.ts          # Canonical sitemap and structured data
