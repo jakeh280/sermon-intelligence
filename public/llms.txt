@@ -15,4 +15,4 @@ Sermon Intelligence is a free web tool for church media teams. Paste or upload a
 
 ## AI usage policy
 
-Per robots.txt Content-Signal: training disallowed (`ai-train=no`), search engines allowed (`search=yes`), live AI browsing and answering allowed (`ai-input=yes`).
+Per robots.txt Content-Signal: GPTBot and ClaudeBot allowed (ai-train=yes), other training crawlers blocked, search and answer engines allowed.
