@@ -32,4 +32,4 @@ When you change something, update the matching doc, not this file.
 
 ## Open items
 
-Open technical items live in `docs/agents/operations.md` under "Open items". Add to that list; do not create new findings, audit or status docs. Old findings docs are in `docs/history/`.
+Features, bugs and ideas live in GitHub Issues, which are public. Search first, then file one. An issue labeled `idea` is not approved: do not build it until Jake says go. Do not create new findings, audit or status docs. Old findings docs are in `docs/history/`.

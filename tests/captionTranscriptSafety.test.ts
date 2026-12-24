@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
 import test from "node:test";
 
-import { normalizeTranscript } from "../lib/transcript.ts";
+import { hasTimestampTags, normalizeTranscript } from "../lib/transcript.ts";
 import { normalizeCaptions as normalizeLegacyCaptions } from "./fixtures/legacyCaptionTranscript.ts";
 
 function generatedCaption(seed: number, srt: boolean): string {
@@ -76,4 +76,16 @@ test("malformed timing inside a cue is preserved as text within the deadline", (
   const body = `Synthetic cue.\n00:02.000 --> 00:03.000${"\t".repeat(120_000)}line:90%\u2029size:80%`;
   const input = `WEBVTT\n\n00:01.000 --> 00:02.000\n${body}`;
   assertNormalizesWithinDeadline(input, `[00:00:01:00]\n${body}`);
+});
+
+test("captions with an impossible minute or second stay untimed text", () => {
+  for (const clock of ["00:60:00", "00:00:60", "00:99:99"]) {
+    const input = `1\n${clock},000 --> 01:59:59,000\nSynthetic cue.`;
+    assert.equal(normalizeTranscript(input), input, clock);
+    assert.equal(hasTimestampTags(normalizeTranscript(input)), false, clock);
+  }
+  assert.equal(
+    normalizeTranscript("1\n00:59:59,000 --> 01:00:00,000\nSynthetic cue."),
+    "[00:59:59:00]\nSynthetic cue.",
+  );
 });
