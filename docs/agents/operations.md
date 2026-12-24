@@ -269,7 +269,3 @@ From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md
   minute of `60`. The resulting tag enables the timed prompt, but clip
   verification rejects that clock. Decide whether to treat these captions as
   untimed input.
-- The 2026-12-01 full npm audit flagged ESLint's transitive `cross-spawn@7.0.6`
-  for a Windows batch-file advisory. The production-only audit returned zero
-  findings. Dependabot owns the lockfile update.
-  [GitHub advisory](https://github.com/advisories/GHSA-ghv9-86vm-4v8m)
