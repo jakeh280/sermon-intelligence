@@ -1,11 +1,13 @@
 // SRT uses commas before milliseconds. WebVTT uses dots, permits omitted
 // hours, and can include cue settings after the end time.
-// Minutes and seconds stop at 59, as in clip verification, so a file with an
-// impossible clock is treated as untimed text instead of a false timeline.
-const CUE_TIMESTAMP = String.raw`(?:\d{1,3}:)?[0-5]\d:[0-5]\d[.,]\d{3}`;
+// A start past 59 minutes or seconds is not a real clock, and clip verification
+// rejects it, so the file is treated as untimed text. A bad end time only costs
+// the clip its duration, so it is accepted here.
+const CUE_START = String.raw`(?:\d{1,3}:)?[0-5]\d:[0-5]\d[.,]\d{3}`;
+const CUE_END = String.raw`(?:\d{1,3}:)?\d{2}:\d{2}[.,]\d{3}`;
 // Timing lines are trimmed. Requiring settings to start at the first nonspace
 // gives the separator and settings a single boundary, keeping matching linear.
-const CUE_TIMING = new RegExp(`^(${CUE_TIMESTAMP})\\s+-->\\s+${CUE_TIMESTAMP}(?:\\s+\\S.*)?$`);
+const CUE_TIMING = new RegExp(`^(${CUE_START})\\s+-->\\s+${CUE_END}(?:\\s+\\S.*)?$`);
 const CUE_INDEX = /^\d{1,6}$/;
 const VTT_METADATA = /^(?:WEBVTT|NOTE|STYLE|REGION)\b/;
 
