@@ -82,8 +82,10 @@ export function SermonApp() {
       clipMaxSec: max,
     };
     setHistory((prev) => {
-      const result = writeHistory(historyStorage(), [newItem, ...prev]);
-      setHistorySaveFailed(result[0]?.id !== newItem.id);
+      const storage = historyStorage();
+      const result = writeHistory(storage, [newItem, ...prev]);
+      // Without storage the result is kept only until a reload, so say so.
+      setHistorySaveFailed(!storage || result[0]?.id !== newItem.id);
       return result;
     });
   }

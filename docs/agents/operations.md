@@ -258,14 +258,8 @@ TypeScript: ES2017 target, ESNext modules, strict mode, `@/*` path alias to proj
 
 ## Open items
 
-From the 2026-10-26 audit (details in `docs/history/audit-findings-2026-10-26.md`). "Jake" marks a product call.
+Features, bugs and ideas live in GitHub Issues (this repository is public, so write
+them for anyone to read). `idea` means not approved yet.
 
-- A15 (Jake): a failed generation still spends a limiter slot.
-- Jake: a pending file read can restore the upload after the demo opens.
-- Jake: if the browser blocks access to localStorage, new results are kept in
-  memory and disappear on reload. Decide whether to show the existing history
-  save notice in this case.
-- Jake: caption normalization accepts out-of-range clock fields such as a
-  minute of `60`. The resulting tag enables the timed prompt, but clip
-  verification rejects that clock. Decide whether to treat these captions as
-  untimed input.
+Decided: a failed generation still spends a limiter slot. A refund would let a
+visitor who aborts early avoid the limit.
