@@ -19,8 +19,7 @@ updates:
       # new layout, failing "next build" with a false "typescript not installed" error.
       - dependency-name: "typescript"
         update-types: ["version-update:semver-major"]
-      # eslint-config-next's bundled eslint-plugin-react peer-depends on eslint <=9.7,
-      # so eslint 10 crashes "next lint" with a TypeError in react/display-name.
+      # Major eslint updates are done by hand: the plugins in eslint-config-next lag behind.
       - dependency-name: "eslint"
         update-types: ["version-update:semver-major"]
 
