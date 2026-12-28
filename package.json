@@ -11,10 +11,10 @@
     "test": "node --experimental-strip-types --test tests/*.test.ts workers/abuse-limiter/worker.test.mjs"
   },
   "dependencies": {
-    "@ai-sdk/google": "^4.0.125",
+    "@ai-sdk/google": "^4.0.149",
     "@vercel/analytics": "^2.0.1",
-    "ai": "^7.0.181",
-    "next": "^16.4.6",
+    "ai": "^7.1.20",
+    "next": "^16.5.3",
     "react": "^19.2.8",
     "react-dom": "^19.2.8",
     "react-markdown": "^10.1.0",
