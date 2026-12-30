@@ -22,7 +22,7 @@ import {
   createHistoryId,
   historyStorage,
   readHistory,
-  writeHistory,
+  updateHistory,
 } from "@/lib/historyStorage";
 import { describeOutputIssues, type OutputIssue } from "@/lib/outputHealth";
 import { describeRequestFailure } from "@/lib/requestErrors";
@@ -67,11 +67,18 @@ export function SermonApp() {
   const [history, setHistory] = useState<HistoryItem[]>(() =>
     readHistory(historyStorage()),
   );
+  // The same list for callbacks that finish after a later render.
+  const historyRef = useRef(history);
   const [showHistory, setShowHistory] = useState(false);
   const [demoAttribution, setDemoAttribution] = useState<DemoAttribution | null>(null);
   const isDemo = demoAttribution !== null;
 
   // Keep the history dialog in sync with what storage could save.
+  function showHistoryItems(items: HistoryItem[]) {
+    historyRef.current = items;
+    setHistory(items);
+  }
+
   function saveToHistory(label: string, text: string, min: number, max: number) {
     const newItem: HistoryItem = {
       id: createHistoryId(),
@@ -81,27 +88,31 @@ export function SermonApp() {
       clipMinSec: min,
       clipMaxSec: max,
     };
-    setHistory((prev) => {
-      const storage = historyStorage();
-      const result = writeHistory(storage, [newItem, ...prev]);
-      // Without storage the result is kept only until a reload, so say so.
-      setHistorySaveFailed(!storage || result[0]?.id !== newItem.id);
-      return result;
-    });
+    const storage = historyStorage();
+    const result = updateHistory(storage, historyRef.current, (items) => [newItem, ...items]);
+    showHistoryItems(result);
+    // Without storage the result is kept only until a reload, so say so.
+    setHistorySaveFailed(!storage || result[0]?.id !== newItem.id);
   }
 
   const deleteHistoryItem = (id: string) => {
-    setHistory((prev) =>
-      writeHistory(
-        historyStorage(),
-        prev.filter((i) => i.id !== id),
+    showHistoryItems(
+      updateHistory(historyStorage(), historyRef.current, (items) =>
+        items.filter((i) => i.id !== id),
       ),
     );
   };
 
   const clearHistory = () => {
-    setHistory([]);
+    showHistoryItems([]);
     clearStoredHistory(historyStorage());
+  };
+
+  const openHistory = () => {
+    // Another tab may have added or deleted results since this one loaded.
+    const storage = historyStorage();
+    if (storage) showHistoryItems(readHistory(storage));
+    setShowHistory(true);
   };
 
   const loadFromHistory = (item: HistoryItem) => {
@@ -355,7 +366,7 @@ export function SermonApp() {
           isDemo={isDemo}
           busy={streaming}
           onToggleDemo={isDemo ? analyzeAnotherSermon : viewDemo}
-          onShowHistory={() => setShowHistory(true)}
+          onShowHistory={openHistory}
         />
 
         <section className="flex flex-col gap-8">

@@ -91,6 +91,19 @@ export function writeHistory(
   return readHistory(storage);
 }
 
+/**
+ * Changes the list as it is in storage now, not as this tab last saw it, so
+ * two open tabs do not overwrite each other's results. `inMemory` is the list
+ * to change when the browser offers no storage at all.
+ */
+export function updateHistory(
+  storage: HistoryStorage | null,
+  inMemory: HistoryItem[],
+  change: (items: HistoryItem[]) => HistoryItem[],
+): HistoryItem[] {
+  return writeHistory(storage, change(storage ? readHistory(storage) : inMemory));
+}
+
 export function clearStoredHistory(storage: HistoryStorage | null): void {
   if (!storage) return;
   try {
