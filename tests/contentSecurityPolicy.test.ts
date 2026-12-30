@@ -2,14 +2,14 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import nextConfig from "../next.config.ts";
 
-test("all routes receive the report-only Content Security Policy", async () => {
+test("all routes enforce the Content Security Policy", async () => {
   const rules = await nextConfig.headers?.();
   const rule = rules?.find(({ source }) => source === "/:path*");
   assert.ok(rule);
   const headers = new Headers(rule.headers.map(({ key, value }) => [key, value]));
-  const policy = headers.get("Content-Security-Policy-Report-Only");
+  const policy = headers.get("Content-Security-Policy");
   assert.ok(policy);
-  assert.equal(headers.has("Content-Security-Policy"), false);
+  assert.equal(headers.has("Content-Security-Policy-Report-Only"), false);
   assert.ok(policy.split("; ").includes("connect-src 'self'"));
   assert.ok(policy.split("; ").includes("report-uri /api/csp-report"));
   assert.ok(policy.split("; ").includes("report-to csp-endpoint"));
