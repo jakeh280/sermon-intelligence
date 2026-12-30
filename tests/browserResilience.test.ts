@@ -8,6 +8,7 @@ import {
   HISTORY_KEY,
   historyStorage,
   readHistory,
+  updateHistory,
   writeHistory,
   type HistoryStorage,
 } from "../lib/historyStorage.ts";
@@ -322,4 +323,24 @@ test("decoding preserves readable text around incomplete Unicode sequences", () 
 
   assert.equal(decodeTranscriptBytes(invalidUtf8), "A\uFFFDB");
   assert.equal(decodeTranscriptBytes(oddUtf16), "A\uFFFD");
+});
+
+test("a second tab's saved result survives a save or delete made here", () => {
+  const storage = fakeStorage();
+  // This tab loaded an empty list, then another tab saved "other".
+  const loadedHere = readHistory(storage);
+  writeHistory(storage, [item("other")]);
+
+  const saved = updateHistory(storage, loadedHere, (items) => [item("mine"), ...items]);
+  assert.deepEqual(saved.map((entry) => entry.id), ["mine", "other"]);
+
+  const afterDelete = updateHistory(storage, loadedHere, (items) =>
+    items.filter((entry) => entry.id !== "mine"),
+  );
+  assert.deepEqual(afterDelete.map((entry) => entry.id), ["other"]);
+});
+
+test("without storage the list in memory is what changes", () => {
+  const list = updateHistory(null, [item("a")], (items) => [item("b"), ...items]);
+  assert.deepEqual(list.map((entry) => entry.id), ["b", "a"]);
 });
