@@ -179,8 +179,15 @@ export function TranscriptForm({
               </p>
             </div>
           )}
+          <p className="text-sm text-zinc-400" id="transcript-processing-notice">
+            When you select Generate, we send your transcript to Google Gemini to create your results.
+            Google may keep prompts and responses for a limited time under its paid API terms.
+            Only submit transcripts you have permission to share. Remove private details, including
+            prayer requests or personal stories that weren&apos;t meant to be shared.
+          </p>
           <button
             type="button"
+            aria-describedby="transcript-processing-notice"
             onClick={onGenerate}
             className="w-full inline-flex cursor-pointer items-center justify-center rounded-3xl bg-[#0B6ED0] py-5 text-sm font-bold uppercase tracking-[0.2em] text-white transition-all hover:bg-[#3d8fe8] hover:shadow-[0_0_25px_rgba(11,110,208,0.3)] active:scale-[0.98]"
           >

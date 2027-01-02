@@ -25,7 +25,11 @@ export const faqs: { q: string; a: string }[] = [
   },
   {
     q: "What happens to my transcript?",
-    a: "It's sent to the AI model to make your results. We don't save it. Your history stays in your own browser.",
+    a: "We send it to Google Gemini to generate your results. Sermon Intelligence doesn't keep a server-side copy of your transcript. Google may log prompts and responses for a limited time under its paid API terms. Your generated results are saved in this browser, where you can delete them from History.",
+  },
+  {
+    q: "What should I know before using the tool?",
+    a: "Only submit material you have permission to share with this service. Check generated titles, quotes, and timestamps against the original before publishing.",
   },
   {
     q: "Who made this?",
