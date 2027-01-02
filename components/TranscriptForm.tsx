@@ -182,7 +182,7 @@ export function TranscriptForm({
           <button
             type="button"
             onClick={onGenerate}
-            className="w-full inline-flex cursor-pointer items-center justify-center rounded-3xl bg-[#0B6ED0] py-5 text-sm font-bold uppercase tracking-[0.2em] text-white transition-all hover:bg-[#3d8fe8] hover:shadow-[0_0_25px_rgba(11,110,208,0.3)] active:scale-[0.98]"
+            className="w-full inline-flex cursor-pointer items-center justify-center rounded-3xl bg-[#0B6ED0] py-5 text-sm font-bold uppercase tracking-[0.2em] text-white transition-all hover:bg-[#075BAE] hover:shadow-[0_0_25px_rgba(11,110,208,0.3)] active:scale-[0.98]"
           >
             Generate
           </button>
